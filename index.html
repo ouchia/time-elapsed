@@ -163,8 +163,8 @@
           <div class="inline-flex p-3 rounded-full bg-neutral-100 dark:bg-neutral-900 text-neutral-400">
             <i class="ph ph-hourglass-medium text-2xl"></i>
           </div>
-          <p class="text-xs font-medium text-neutral-500">尚無追蹤項目</p>
-          <p class="text-[11px] text-neutral-400">在上方搜尋框輸入名稱即可直接建立</p>
+          <p id="homeEmptyTitle" class="text-xs font-medium text-neutral-500">尚無追蹤項目</p>
+          <p id="homeEmptySub" class="text-[11px] text-neutral-400">在上方搜尋框輸入名稱即可直接建立</p>
         </div>
       </section>
 
@@ -431,7 +431,7 @@
 
     </main>
 
-    <!-- MODAL: EDIT NAME, CUSTOM COLOR, ITEM SUB-ITEMS & CATEGORY CUSTOM FIELDS -->
+    <!-- MODAL: EDIT NAME, CUSTOM COLOR, VISIBILITY, ITEM SUB-ITEMS & CATEGORY CUSTOM FIELDS -->
     <div id="editNameModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
       <div class="w-full max-w-xs bg-white dark:bg-neutral-900 rounded-2xl p-4 border border-neutral-200 dark:border-neutral-800 shadow-2xl space-y-3 max-h-[88vh] flex flex-col">
         <div class="flex items-center justify-between pb-1.5 border-b border-neutral-100 dark:border-neutral-800 flex-shrink-0">
@@ -507,8 +507,25 @@
             <div id="editCategoryFieldsList" class="space-y-1.5"></div>
           </div>
 
-          <!-- SECTION B: ITEM COLOR & SUB-ITEMS (Shown when editing item) -->
+          <!-- SECTION B: ITEM VISIBILITY, COLOR & SUB-ITEMS (Shown when editing item) -->
           <div id="editItemColorSection" class="space-y-3 hidden pt-2 border-t border-neutral-100 dark:border-neutral-800">
+            <!-- River Visibility Toggle -->
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200/80 dark:border-neutral-700/80">
+              <div class="min-w-0 pr-2">
+                <div class="text-[11px] font-bold text-neutral-700 dark:text-neutral-300">河道顯示狀態</div>
+                <div id="editItemVisibilityHint" class="text-[10px] text-neutral-400">目前於首頁河道正常顯示</div>
+              </div>
+              <button
+                type="button"
+                id="editItemVisibilityToggleBtn"
+                onclick="toggleEditItemVisibilityInModal()"
+                class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition active:scale-95 flex items-center gap-1 whitespace-nowrap flex-shrink-0"
+              >
+                <i id="editItemVisibilityIcon" class="ph ph-eye text-sm"></i>
+                <span id="editItemVisibilityLabel">顯示中</span>
+              </button>
+            </div>
+
             <!-- Color Picker -->
             <div class="space-y-2">
               <div class="flex items-center justify-between">
@@ -789,7 +806,7 @@
 
     <!-- MODAL: BACKUP & RESTORE -->
     <div id="backupModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
-      <div class="w-full max-w-sm bg-white dark:bg-neutral-900 rounded-2xl p-5 border border-neutral-200 dark:border-neutral-800 shadow-2xl space-y-4">
+      <div class="w-full max-w-sm bg-white dark:bg-neutral-900 rounded-2xl p-5 border border-neutral-200 dark:border-neutral-800 shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto no-scrollbar">
         <div class="flex items-center justify-between">
           <h3 class="font-bold text-sm text-neutral-900 dark:text-white">資料管理與備份</h3>
           <button id="closeBackupModalBtn" class="p-1 rounded-full text-neutral-400 hover:text-neutral-600">
@@ -815,19 +832,23 @@
           </div>
         </div>
 
+        <!-- 匯入／匯出狀態診斷訊息框 -->
+        <div id="backupStatusBox" class="hidden p-2.5 rounded-xl text-[11px] leading-relaxed break-words border"></div>
+
         <div class="space-y-2 pt-1 border-t border-neutral-100 dark:border-neutral-800">
-          <button id="exportDataBtn" class="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-neutral-950 text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
+          <button type="button" id="exportDataBtn" class="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-neutral-950 text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98]">
             <i class="ph ph-download-simple text-base"></i>
             <span>匯出備份檔案 (JSON)</span>
           </button>
 
-          <label class="w-full py-2.5 px-4 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-xs font-semibold rounded-xl flex items-center justify-center gap-2 cursor-pointer text-neutral-800 dark:text-neutral-200 transition">
+          <!-- 移除限制性的 accept=".json" 並改以 sr-only + 按鈕觸發，避免手機端檔案反灰無法選取 -->
+          <button type="button" id="importDataTriggerBtn" class="w-full py-2.5 px-4 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-xs font-semibold rounded-xl flex items-center justify-center gap-2 cursor-pointer text-neutral-800 dark:text-neutral-200 transition active:scale-[0.98]">
             <i class="ph ph-upload-simple text-base"></i>
-            <span>匯入備份檔案</span>
-            <input type="file" id="importFileInput" accept=".json" class="hidden" />
-          </label>
+            <span>匯入備份檔案 (JSON)</span>
+          </button>
+          <input type="file" id="importFileInput" class="sr-only" />
 
-          <button id="clearAllDataBtn" class="w-full py-2 px-4 rounded-xl border border-red-200 dark:border-red-950 bg-red-50/60 hover:bg-red-100 dark:bg-red-950/20 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-98">
+          <button type="button" id="clearAllDataBtn" class="w-full py-2 px-4 rounded-xl border border-red-200 dark:border-red-950 bg-red-50/60 hover:bg-red-100 dark:bg-red-950/20 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
             <i class="ph ph-trash text-sm"></i>
             <span>一鍵清除所有資料</span>
           </button>
@@ -836,8 +857,8 @@
     </div>
 
     <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] pointer-events-none transition-all duration-300 opacity-0 translate-y-3 bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 px-3.5 py-2 rounded-full text-xs font-bold shadow-xl flex items-center gap-1.5">
-      <i class="ph ph-info text-sm"></i>
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] pointer-events-none transition-all duration-300 opacity-0 translate-y-3 bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 px-3.5 py-2 rounded-full text-xs font-bold shadow-xl flex items-center gap-1.5 max-w-[90vw] text-center">
+      <i class="ph ph-info text-sm flex-shrink-0"></i>
       <span id="toastMsg">已完成操作</span>
     </div>
 
@@ -845,16 +866,19 @@
 
   <!-- APPLICATION LOGIC WITH INDEXEDDB STORAGE -->
   <script>
-    // --- INDEXEDDB STORAGE LAYER WITH AUTOMATIC FALLBACK & MIGRATION ---
+    // --- INDEXEDDB STORAGE LAYER WITH CONNECTION CACHE & AUTOMATIC FALLBACK ---
     const DB_NAME = 'TimeElapsedDB';
     const DB_VERSION = 1;
     const STORE_NAME = 'keyval';
 
     const memoryFallback = {};
+    let dbPromise = null;
 
     function openDatabase() {
-      return new Promise((resolve, reject) => {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
         if (!window.indexedDB) {
+          dbPromise = null;
           return reject(new Error('IndexedDB not supported in this environment'));
         }
         const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -864,9 +888,24 @@
             db.createObjectStore(STORE_NAME);
           }
         };
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          // 防止資料庫升級或連線關閉後仍使用失效連線
+          db.onversionchange = () => {
+            db.close();
+            dbPromise = null;
+          };
+          db.onclose = () => {
+            dbPromise = null;
+          };
+          resolve(db);
+        };
+        request.onerror = () => {
+          dbPromise = null;
+          reject(request.error);
+        };
       });
+      return dbPromise;
     }
 
     async function idbGet(key) {
@@ -880,6 +919,7 @@
           req.onerror = () => reject(req.error);
         });
       } catch (e) {
+        if (e && e.name === 'InvalidStateError') dbPromise = null;
         return memoryFallback[key] !== undefined ? memoryFallback[key] : null;
       }
     }
@@ -892,10 +932,13 @@
           const tx = db.transaction(STORE_NAME, 'readwrite');
           const store = tx.objectStore(STORE_NAME);
           const req = store.put(value, key);
-          req.onsuccess = () => resolve(true);
-          req.onerror = () => reject(req.error);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error || req.error);
+          tx.onabort = () => reject(tx.error || new Error('Transaction aborted'));
         });
       } catch (e) {
+        console.error(`IndexedDB 寫入 [${key}] 失敗`, e);
+        if (e && e.name === 'InvalidStateError') dbPromise = null;
         return false;
       }
     }
@@ -910,10 +953,13 @@
           const tx = db.transaction(STORE_NAME, 'readwrite');
           const store = tx.objectStore(STORE_NAME);
           const req = store.clear();
-          req.onsuccess = () => resolve(true);
-          req.onerror = () => reject(req.error);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error || req.error);
+          tx.onabort = () => reject(tx.error || new Error('Transaction aborted'));
         });
       } catch (e) {
+        console.error('IndexedDB 清空失敗', e);
+        if (e && e.name === 'InvalidStateError') dbPromise = null;
         return false;
       }
     }
@@ -1027,6 +1073,7 @@
     let categorySortDrag = null;
     let modalBacklogImage = '';
     let expandedDictSubItemIds = new Set();
+    let toastTimer = null;
 
     let modalRecordFieldDrafts = {};
     let modalRecordSubItemDrafts = {};
@@ -1038,6 +1085,8 @@
       type: null,
       id: null,
       color: '',
+      // 編輯項目時暫存河道隱藏狀態，儲存時才寫回項目
+      isHiddenOnHome: false,
       customFields: [],
       editingFieldId: null,
       fieldValues: {},
@@ -1054,6 +1103,56 @@
     };
 
     const DEFAULT_CATEGORIES = ['保健食品', '大掃除', '身體健康', '居家生活'];
+
+    // --- 共用項目資料正規化函式（讀取與匯入共用，避免欄位缺漏造成執行錯誤） ---
+    function normalizeActivityItem(item) {
+      if (!item || typeof item !== 'object') return null;
+      const normalized = { ...item };
+      if (!normalized.id) {
+        normalized.id = 'act-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+      }
+      if (typeof normalized.name !== 'string') {
+        normalized.name = String(normalized.name || '未命名項目');
+      }
+      if (!Array.isArray(normalized.categories)) {
+        normalized.categories = normalized.category ? [String(normalized.category)] : [];
+      } else {
+        normalized.categories = normalized.categories.filter(c => typeof c === 'string' && c.trim() !== '');
+      }
+      delete normalized.category;
+      normalized.isArchived = Boolean(normalized.isArchived);
+      // 兼容舊版備份：未包含此欄位時預設為 false（正常顯示於首頁河道）
+      normalized.isHiddenOnHome = Boolean(normalized.isHiddenOnHome);
+      normalized.color = typeof normalized.color === 'string' ? normalized.color : '';
+      normalized.fieldValues = (normalized.fieldValues && typeof normalized.fieldValues === 'object' && !Array.isArray(normalized.fieldValues))
+        ? normalized.fieldValues
+        : {};
+      normalized.subItems = Array.isArray(normalized.subItems) ? normalized.subItems.filter(s => s && typeof s === 'object') : [];
+      if (Array.isArray(normalized.history)) {
+        normalized.history = normalized.history
+          .filter(h => h && typeof h === 'object')
+          .map(h => ({
+            ...h,
+            id: h.id || ('h-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+            timestamp: Number(h.timestamp) || Date.now(),
+            note: typeof h.note === 'string' ? h.note : '',
+            image: typeof h.image === 'string' ? h.image : '',
+            customFieldValues: (h.customFieldValues && typeof h.customFieldValues === 'object' && !Array.isArray(h.customFieldValues))
+              ? h.customFieldValues
+              : {},
+            selectedSubItemIds: Array.isArray(h.selectedSubItemIds) ? h.selectedSubItemIds : []
+          }))
+          .sort((a, b) => b.timestamp - a.timestamp);
+      } else {
+        normalized.history = [];
+      }
+      return normalized;
+    }
+
+    function countTotalRecords(activityList) {
+      if (!Array.isArray(activityList)) return 0;
+      return activityList.reduce((sum, act) => sum + (Array.isArray(act.history) ? act.history.length : 0), 0);
+    }
 
     function escapeHTML(str) {
       if (!str) return '';
@@ -1637,24 +1736,7 @@
         }
 
         if (Array.isArray(idbActivities)) {
-          activities = idbActivities.map(item => {
-            if (!item.categories) item.categories = item.category ? [item.category] : [];
-            delete item.category;
-            if (typeof item.isArchived !== 'boolean') item.isArchived = false;
-            if (typeof item.color !== 'string') item.color = '';
-            if (!item.fieldValues || typeof item.fieldValues !== 'object') item.fieldValues = {};
-            if (!Array.isArray(item.subItems)) item.subItems = [];
-            if (item.history) {
-              item.history = item.history.map(h => ({
-                ...h,
-                note: h.note || '',
-                image: h.image || '',
-                customFieldValues: (h.customFieldValues && typeof h.customFieldValues === 'object') ? h.customFieldValues : {},
-                selectedSubItemIds: Array.isArray(h.selectedSubItemIds) ? h.selectedSubItemIds : []
-              }));
-            }
-            return item;
-          });
+          activities = idbActivities.map(normalizeActivityItem).filter(Boolean);
         } else {
           activities = [];
           await saveData();
@@ -1667,7 +1749,7 @@
           await saveCategories();
         }
 
-        if (idbCategoryConfigs && typeof idbCategoryConfigs === 'object') {
+        if (idbCategoryConfigs && typeof idbCategoryConfigs === 'object' && !Array.isArray(idbCategoryConfigs)) {
           categoryConfigs = idbCategoryConfigs;
         } else {
           categoryConfigs = {};
@@ -1688,51 +1770,53 @@
     }
 
     async function saveData() {
-      try {
-        await idbSet('activities', activities);
-      } catch (e) {
+      const ok = await idbSet('activities', activities);
+      if (!ok) {
         showToast("資料存入 IndexedDB 失敗", "ph-warning");
       }
+      return ok;
     }
 
     async function saveCategories() {
-      try {
-        await idbSet('categories', categories);
-      } catch (e) {
+      const ok = await idbSet('categories', categories);
+      if (!ok) {
         showToast("分類存入 IndexedDB 失敗", "ph-warning");
       }
+      return ok;
     }
 
     async function saveCategoryConfigs() {
-      try {
-        await idbSet('categoryConfigs', categoryConfigs);
-      } catch (e) {
+      const ok = await idbSet('categoryConfigs', categoryConfigs);
+      if (!ok) {
         showToast("分類欄位存入 IndexedDB 失敗", "ph-warning");
       }
+      return ok;
     }
 
     async function saveCustomColors() {
-      try {
-        await idbSet('customColors', customColors);
-      } catch (e) {
+      const ok = await idbSet('customColors', customColors);
+      if (!ok) {
         showToast("色票存入 IndexedDB 失敗", "ph-warning");
       }
+      return ok;
     }
 
     function showToast(message, icon = 'ph-check-circle') {
       const toast = document.getElementById('toast');
       const toastMsg = document.getElementById('toastMsg');
       if (!toast || !toastMsg) return;
-      toast.querySelector('i').className = `ph ${icon} text-sm`;
+      toast.querySelector('i').className = `ph ${icon} text-sm flex-shrink-0`;
       toastMsg.innerText = message;
       
+      if (toastTimer) clearTimeout(toastTimer);
+
       toast.classList.remove('opacity-0', 'translate-y-3');
       toast.classList.add('opacity-100', 'translate-y-0');
 
-      setTimeout(() => {
+      toastTimer = setTimeout(() => {
         toast.classList.remove('opacity-100', 'translate-y-0');
         toast.classList.add('opacity-0', 'translate-y-3');
-      }, 2000);
+      }, 2400);
     }
 
     function triggerConfirm(title, message, onConfirmed) {
@@ -2723,7 +2807,7 @@
       showToast(`已建立分類「${val}」`);
     }
 
-    // --- EDIT NAME, CUSTOM COLORS, CATEGORY CUSTOM FIELDS & ITEM SUB-ITEMS MODAL ---
+    // --- EDIT NAME, VISIBILITY, CUSTOM COLORS, CATEGORY CUSTOM FIELDS & ITEM SUB-ITEMS MODAL ---
     function normalizeHexColor(raw) {
       if (!raw) return null;
       let val = raw.trim();
@@ -2735,6 +2819,38 @@
         return val.toUpperCase();
       }
       return null;
+    }
+
+    /**
+     * 更新「編輯項目設定」視窗內的河道顯示狀態切換按鈕外觀
+     */
+    function renderEditItemVisibilityToggle() {
+      const btn = document.getElementById('editItemVisibilityToggleBtn');
+      const icon = document.getElementById('editItemVisibilityIcon');
+      const label = document.getElementById('editItemVisibilityLabel');
+      const hint = document.getElementById('editItemVisibilityHint');
+      if (!btn || !icon || !label) return;
+
+      const isHidden = Boolean(editNameState.isHiddenOnHome);
+      if (isHidden) {
+        btn.className = "px-2.5 py-1.5 rounded-xl text-[11px] font-bold border border-dashed transition active:scale-95 flex items-center gap-1 whitespace-nowrap flex-shrink-0 bg-white hover:bg-neutral-100 dark:bg-neutral-900 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-200 border-neutral-200 dark:border-neutral-700";
+        icon.className = "ph ph-eye-slash text-sm";
+        label.innerText = "已隱藏";
+        if (hint) hint.innerText = "不顯示於首頁河道（辭典與報告保留）";
+      } else {
+        btn.className = "px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition active:scale-95 flex items-center gap-1 whitespace-nowrap flex-shrink-0 bg-white hover:bg-neutral-100 dark:bg-neutral-900 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-200 border-neutral-200 dark:border-neutral-700";
+        icon.className = "ph ph-eye text-sm";
+        label.innerText = "顯示中";
+        if (hint) hint.innerText = "目前於首頁河道正常顯示";
+      }
+    }
+
+    /**
+     * 在編輯視窗內切換河道隱藏狀態草稿
+     */
+    function toggleEditItemVisibilityInModal() {
+      editNameState.isHiddenOnHome = !editNameState.isHiddenOnHome;
+      renderEditItemVisibilityToggle();
     }
 
     function renderEditItemColorSwatches(syncHexInput = true) {
@@ -3002,6 +3118,7 @@
         type: 'category',
         id: catName,
         color: '',
+        isHiddenOnHome: false,
         customFields: existingFields,
         editingFieldId: null,
         fieldValues: {},
@@ -3220,6 +3337,7 @@
         type: 'item',
         id: activityId,
         color: act.color || '',
+        isHiddenOnHome: Boolean(act.isHiddenOnHome),
         customFields: [],
         editingFieldId: null,
         fieldValues: clonedFieldValues,
@@ -3240,6 +3358,7 @@
       if (colorSection) colorSection.classList.remove('hidden');
       
       toggleAddSubItemForm(false);
+      renderEditItemVisibilityToggle();
       renderEditItemColorSwatches();
       renderEditItemSubItemsList();
 
@@ -3272,7 +3391,7 @@
     }
 
     function closeEditNameModal() {
-      editNameState = { type: null, id: null, color: '', customFields: [], editingFieldId: null, fieldValues: {}, subItems: [], editingSubItemId: null };
+      editNameState = { type: null, id: null, color: '', isHiddenOnHome: false, customFields: [], editingFieldId: null, fieldValues: {}, subItems: [], editingSubItemId: null };
       document.getElementById('editNameModal').classList.add('hidden');
     }
 
@@ -3296,9 +3415,14 @@
 
         act.name = newName;
         act.color = editNameState.color || '';
+        act.isHiddenOnHome = Boolean(editNameState.isHiddenOnHome);
         act.fieldValues = { ...editNameState.fieldValues };
         act.subItems = editNameState.subItems.map(s => ({ ...s }));
         
+        if (act.isHiddenOnHome && expandedItemId === act.id) {
+          expandedItemId = null;
+        }
+
         await saveData();
         closeEditNameModal();
         refreshAll();
@@ -3745,6 +3869,7 @@
         fieldValues: {},
         subItems: [],
         isArchived: false,
+        isHiddenOnHome: false,
         targetIntervalDays: null,
         history: [
           {
@@ -3804,9 +3929,32 @@
       showToast(act.isArchived ? `已封存「${act.name}」` : `已取消封存「${act.name}」`);
     }
 
+    /**
+     * 切換單一項目是否在首頁河道上隱藏（不影響辭典與報告顯示）
+     */
+    async function toggleHideActivity(activityId) {
+      const act = activities.find(a => a.id === activityId);
+      if (!act) return;
+      act.isHiddenOnHome = !act.isHiddenOnHome;
+
+      if (act.isHiddenOnHome && expandedItemId === activityId) {
+        expandedItemId = null;
+      }
+
+      await saveData();
+      refreshAll();
+      if (act.isHiddenOnHome) {
+        showToast(`已於河道隱藏「${act.name}」`, 'ph-eye-slash');
+      } else {
+        showToast(`已恢復「${act.name}」於河道顯示`, 'ph-eye');
+      }
+    }
+
     function renderHomeView(filterQuery = '') {
       const listEl = document.getElementById('homeList');
       const emptyState = document.getElementById('homeEmptyState');
+      const emptyTitle = document.getElementById('homeEmptyTitle');
+      const emptySub = document.getElementById('homeEmptySub');
       const clearSearchBtn = document.getElementById('clearSearchBtn');
       const todayDoneCard = document.getElementById('todayDoneCard');
       const todayDoneCountEl = document.getElementById('todayDoneCount');
@@ -3823,6 +3971,9 @@
       } else if (selectedHomeCategory !== 'ALL') {
         items = items.filter(it => (it.categories || []).includes(selectedHomeCategory));
       }
+
+      // 紀錄目前分類範圍內隱藏項目的數量（供空狀態提示使用）
+      const hiddenInScopeCount = items.filter(it => it.isHiddenOnHome).length;
 
       const queryTrim = filterQuery.trim();
       let hasExactMatch = false;
@@ -3854,6 +4005,8 @@
         hasExactMatch = activities.some(it => it.name.toLowerCase() === q);
       } else {
         if (clearSearchBtn) clearSearchBtn.classList.add('hidden');
+        // 一般瀏覽河道時，過濾掉已設定隱藏的項目
+        items = items.filter(it => !it.isHiddenOnHome);
       }
 
       const totalItemsCountEl = document.getElementById('totalItemsCount');
@@ -3891,7 +4044,21 @@
       }
 
       if (items.length === 0 && !queryTrim) {
-        if (emptyState) emptyState.classList.remove('hidden');
+        if (emptyState) {
+          emptyState.classList.remove('hidden');
+          if (unarchived.length === 0) {
+            if (emptyTitle) emptyTitle.innerText = '尚無追蹤項目';
+            if (emptySub) emptySub.innerText = '在上方搜尋框輸入名稱即可直接建立';
+          } else if (hiddenInScopeCount > 0) {
+            if (emptyTitle) {
+              emptyTitle.innerText = selectedHomeCategory === 'ALL' ? '所有項目目前皆已隱藏' : '此分類項目目前皆已隱藏';
+            }
+            if (emptySub) emptySub.innerText = '可至辭典恢復於河道顯示';
+          } else {
+            if (emptyTitle) emptyTitle.innerText = '此分類尚無追蹤項目';
+            if (emptySub) emptySub.innerText = '在上方搜尋框輸入名稱即可直接建立';
+          }
+        }
         return;
       } else {
         if (emptyState) emptyState.classList.add('hidden');
@@ -3915,6 +4082,7 @@
         const overdue = isOverdue(activity);
         const isDoneToday = latestTime >= todayStartTime;
         const isExpanded = expandedItemId === activity.id;
+        const isHiddenItem = Boolean(activity.isHiddenOnHome);
         const customColor = activity.color || '';
 
         const latestRecord = activity.history && activity.history.length > 0 ? activity.history[0] : null;
@@ -3971,9 +4139,10 @@
           ? 'bg-blue-600 text-white dark:bg-blue-500 dark:text-white shadow-xs'
           : 'bg-neutral-200/70 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200';
 
-        const cardBorderHighlight = isDoneToday
-          ? 'border-blue-200/70 dark:border-blue-900/50'
-          : 'border-neutral-200/80 dark:border-neutral-850';
+        // 若搜尋時帶出已隱藏項目，僅維持原本邊框顏色並改為虛線，不顯示黃色或隱藏符號
+        const cardVisualClass = isDoneToday
+          ? `bg-neutral-50/80 dark:bg-neutral-900/50 border-blue-200/70 dark:border-blue-900/50 ${isHiddenItem ? 'border-dashed' : ''}`
+          : `bg-neutral-50/80 dark:bg-neutral-900/50 border-neutral-200/80 dark:border-neutral-850 ${isHiddenItem ? 'border-dashed' : ''}`;
 
         const addCategoryBtnHTML = `
           <button 
@@ -4018,7 +4187,7 @@
           ${lineHTML}
           ${dotHTML}
           
-          <div class="cursor-pointer transition rounded-2xl p-3 bg-neutral-50/80 dark:bg-neutral-900/50 border ${cardBorderHighlight} hover:border-neutral-300 dark:hover:border-neutral-700 shadow-sm" onclick="toggleItemExpand('${activity.id}')">
+          <div class="cursor-pointer transition rounded-2xl p-3 border ${cardVisualClass} hover:border-neutral-300 dark:hover:border-neutral-700 shadow-sm" onclick="toggleItemExpand('${activity.id}')">
             
             <div class="flex items-center justify-between gap-3">
               <div class="flex-1 min-w-0">
@@ -4210,14 +4379,19 @@
           );
         }
 
-        if (activeCountBadge) activeCountBadge.innerText = `${activeItems.length} 項`;
+        if (activeCountBadge) {
+          activeCountBadge.innerText = `${activeItems.length} 項`;
+        }
 
         if (activeItems.length === 0 && dictSubTab === 'items') {
           activeList.innerHTML = `<div class="py-8 text-center text-xs text-neutral-400">沒有符合的事項</div>`;
         } else {
           activeItems.forEach(item => {
+            const isHiddenItem = Boolean(item.isHiddenOnHome);
             const row = document.createElement('div');
-            row.className = "p-3 rounded-2xl bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200/80 dark:border-neutral-800 space-y-2";
+            row.className = isHiddenItem
+              ? "p-3 rounded-2xl bg-neutral-50 dark:bg-neutral-900/60 border border-dashed border-neutral-200/80 dark:border-neutral-800 space-y-2 transition"
+              : "p-3 rounded-2xl bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200/80 dark:border-neutral-800 space-y-2 transition";
             
             const catPills = (item.categories && item.categories.length > 0)
               ? item.categories.map(c => `
@@ -4270,6 +4444,8 @@
               `;
             }
 
+            const eyeBtnClass = 'p-1.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-600 dark:text-neutral-300 text-xs transition';
+
             row.innerHTML = `
               <div class="flex items-center justify-between gap-2">
                 <div class="min-w-0 flex-1 space-y-1">
@@ -4286,6 +4462,14 @@
                   ` : ''}
                 </div>
                 <div class="flex items-center gap-1 flex-shrink-0">
+                  <button 
+                    onclick="toggleHideActivity('${item.id}')"
+                    class="${eyeBtnClass}"
+                    title="${isHiddenItem ? '已於河道隱藏（點擊恢復顯示）' : '點擊於河道隱藏此項目'}"
+                    aria-label="${isHiddenItem ? '恢復於河道顯示' : '於河道隱藏'}"
+                  >
+                    <i class="ph ${isHiddenItem ? 'ph-eye-slash' : 'ph-eye'} text-sm"></i>
+                  </button>
                   <button 
                     onclick="openEditItemNameModal('${item.id}')"
                     class="p-1.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-600 dark:text-neutral-300 text-xs transition"
@@ -4386,9 +4570,10 @@
               <div class="flex items-center gap-1 flex-wrap">
                 ${linkedActivities.length > 0 
                   ? linkedActivities.map(a => `
-                      <span class="text-[11px] px-2 py-0.5 rounded-md bg-white dark:bg-neutral-800 border border-neutral-200/70 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 inline-flex items-center gap-1">
+                      <span class="text-[11px] px-2 py-0.5 rounded-md bg-white dark:bg-neutral-800 border border-neutral-200/70 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 inline-flex items-center gap-1 ${a.isHiddenOnHome ? 'border-dashed' : ''}">
                         ${a.color ? `<span class="w-1.5 h-1.5 rounded-full" style="background-color:${a.color}"></span>` : ''}
                         ${escapeHTML(a.name)}
+                        ${a.isHiddenOnHome ? '<i class="ph ph-eye-slash text-[10px] text-neutral-500 dark:text-neutral-400" title="已於河道隱藏"></i>' : ''}
                       </span>
                     `).join('')
                   : '<span class="text-[11px] text-neutral-400">此分類暫無事項</span>'
@@ -5818,6 +6003,130 @@
       updateStorageUsageUI();
     }
 
+    // --- BACKUP & RESTORE DIAGNOSTICS / EXPORT / IMPORT ---
+    function setBackupStatus(message, type = 'info') {
+      const box = document.getElementById('backupStatusBox');
+      if (!box) return;
+      if (!message) {
+        box.classList.add('hidden');
+        box.innerText = '';
+        return;
+      }
+      const styles = {
+        info: 'bg-neutral-100 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300',
+        success: 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300',
+        warning: 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-300',
+        error: 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800/70 text-red-700 dark:text-red-300'
+      };
+      box.className = `p-2.5 rounded-xl text-[11px] leading-relaxed break-words border ${styles[type] || styles.info}`;
+      box.innerText = message;
+    }
+
+    function buildExportPayloadObject() {
+      return {
+        activities,
+        categories,
+        categoryConfigs,
+        customColors,
+        exportedAt: new Date().toISOString(),
+        version: '3.4 (IndexedDB)'
+      };
+    }
+
+    async function importBackupFromRawText(rawText, sourceLabel = '備份資料') {
+      if (typeof rawText !== 'string') {
+        setBackupStatus(`無法讀取「${sourceLabel}」的文字內容。`, 'error');
+        showToast('無法讀取內容', 'ph-x-circle');
+        return false;
+      }
+
+      // 去除可能存在的 UTF-8 BOM 與前後空白，避免 JSON.parse 拋出語法錯誤
+      const cleanedText = rawText.replace(/^\uFEFF/, '').trim();
+      if (!cleanedText) {
+        setBackupStatus(`「${sourceLabel}」內容為空（0 位元組）。若這是舊版匯出的檔案，可能因含圖片資料過大導致匯出中斷。`, 'error');
+        showToast('備份內容為空', 'ph-x-circle');
+        return false;
+      }
+
+      let imported;
+      try {
+        imported = JSON.parse(cleanedText);
+      } catch (parseErr) {
+        const sizeKB = (new Blob([cleanedText]).size / 1024).toFixed(1);
+        const lastChar = cleanedText.slice(-1);
+        const looksTruncated = lastChar !== '}' && lastChar !== ']';
+        const hint = looksTruncated
+          ? '檔案結尾不完整，可能是舊版匯出時超過瀏覽器網址長度上限而被截斷！建議改用本版重新匯出。'
+          : '請確認是否為有效的 JSON 備份檔。';
+        setBackupStatus(`JSON 解析失敗（${sizeKB} KB）：${parseErr.message}。${hint}`, 'error');
+        showToast('JSON 格式損毀', 'ph-x-circle');
+        return false;
+      }
+
+      let nextActivities = null;
+      let nextCategories = [...categories];
+      let nextCategoryConfigs = { ...categoryConfigs };
+      let nextCustomColors = [...customColors];
+
+      if (Array.isArray(imported)) {
+        nextActivities = imported.map(normalizeActivityItem).filter(Boolean);
+        // 若是舊版陣列格式未包含分類清單，自動從項目內補回分類
+        const catSet = new Set(nextCategories);
+        nextActivities.forEach(a => (a.categories || []).forEach(c => catSet.add(c)));
+        nextCategories = Array.from(catSet);
+      } else if (imported && typeof imported === 'object' && Array.isArray(imported.activities)) {
+        nextActivities = imported.activities.map(normalizeActivityItem).filter(Boolean);
+        if (Array.isArray(imported.categories)) {
+          nextCategories = imported.categories.filter(c => typeof c === 'string' && c.trim() !== '');
+        }
+        if (imported.categoryConfigs && typeof imported.categoryConfigs === 'object' && !Array.isArray(imported.categoryConfigs)) {
+          nextCategoryConfigs = imported.categoryConfigs;
+        }
+        if (Array.isArray(imported.customColors)) {
+          nextCustomColors = imported.customColors.filter(c => typeof c === 'string' && c.trim() !== '');
+        }
+      } else {
+        setBackupStatus(`「${sourceLabel}」格式不符：找不到有效的 activities 陣列資料，請確認選到的是「歷時」匯出的備份檔。`, 'error');
+        showToast('格式錯誤，無法匯入', 'ph-x-circle');
+        return false;
+      }
+
+      activities = nextActivities;
+      categories = nextCategories;
+      categoryConfigs = nextCategoryConfigs;
+      customColors = nextCustomColors;
+
+      // 確保目前的篩選分類與展開狀態在匯入後仍合法
+      if (selectedHomeCategory !== 'ALL' && selectedHomeCategory !== 'UNCATEGORIZED' && !categories.includes(selectedHomeCategory)) {
+        selectedHomeCategory = 'ALL';
+      }
+      if (reportSelectedCalCategory !== 'ALL' && reportSelectedCalCategory !== 'UNCATEGORIZED' && !categories.includes(reportSelectedCalCategory)) {
+        reportSelectedCalCategory = 'ALL';
+      }
+      expandedItemId = null;
+      focusedHeatmapActivityId = null;
+
+      // 依序寫入 IndexedDB 並確認實際寫入結果
+      const okActivities = await saveData();
+      const okCategories = await saveCategories();
+      const okConfigs = await saveCategoryConfigs();
+      const okColors = await saveCustomColors();
+
+      refreshAll();
+      await updateStorageUsageUI();
+
+      const totalRecs = countTotalRecords(activities);
+      if (okActivities && okCategories && okConfigs && okColors) {
+        setBackupStatus(`已成功從「${sourceLabel}」匯入 ${activities.length} 個項目、${categories.length} 個分類、共 ${totalRecs} 筆紀錄！`, 'success');
+        showToast(`成功匯入 ${activities.length} 項 / ${totalRecs} 筆`);
+        return true;
+      } else {
+        setBackupStatus(`資料已暫時載入畫面（${activities.length} 項 / ${totalRecs} 筆），但寫入 IndexedDB 失敗（可能是無痕模式或裝置空間不足），重新整理頁面後可能會遺失。`, 'warning');
+        showToast('已載入，但寫入資料庫失敗', 'ph-warning');
+        return false;
+      }
+    }
+
     // --- ACCURATE STORAGE USAGE CALCULATION ---
     async function getStorageUsage() {
       let usedBytes = 0;
@@ -6060,82 +6369,88 @@
       document.getElementById('closeBackupModalBtn')?.addEventListener('click', closeBackupModal);
       document.getElementById('clearAllDataBtn')?.addEventListener('click', requestClearAllData);
 
+      // 改用 Blob + URL.createObjectURL 進行匯出，徹底解決 Base64 圖片資料過大被 Data URL 截斷的問題
       document.getElementById('exportDataBtn')?.addEventListener('click', () => {
-        const exportPayload = { activities, categories, categoryConfigs, customColors, version: '3.3 (IndexedDB)' };
-        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportPayload, null, 2));
-        const downloadAnchor = document.createElement('a');
-        downloadAnchor.setAttribute("href", dataStr);
-        downloadAnchor.setAttribute("download", `timeelapsed_backup_${new Date().toISOString().slice(0,10)}.json`);
-        document.body.appendChild(downloadAnchor);
-        downloadAnchor.click();
-        downloadAnchor.remove();
-        showToast("已匯出 JSON 備份檔");
-        closeBackupModal();
+        try {
+          const exportPayload = buildExportPayloadObject();
+          const jsonStr = JSON.stringify(exportPayload);
+          const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+          const blobSizeKB = (blob.size / 1024).toFixed(1);
+          const fileName = `timeelapsed_backup_${getLocalDateYMD(new Date())}.json`;
+          const url = URL.createObjectURL(blob);
+
+          const downloadAnchor = document.createElement('a');
+          downloadAnchor.href = url;
+          downloadAnchor.download = fileName;
+          downloadAnchor.rel = 'noopener';
+          document.body.appendChild(downloadAnchor);
+          downloadAnchor.click();
+
+          // 延遲移除節點與釋放 ObjectURL，確保行動裝置瀏覽器完整啟動下載
+          setTimeout(() => {
+            downloadAnchor.remove();
+            URL.revokeObjectURL(url);
+          }, 3000);
+
+          setBackupStatus(
+            `已產生備份檔 ${fileName}（${blobSizeKB} KB，共 ${activities.length} 個項目 / ${countTotalRecords(activities)} 筆紀錄）`,
+            'success'
+          );
+          showToast(`已匯出備份檔 (${blobSizeKB} KB)`);
+        } catch (err) {
+          console.error('匯出失敗', err);
+          setBackupStatus(`匯出失敗：${err?.message || '未知錯誤'}`, 'error');
+          showToast('匯出失敗', 'ph-x-circle');
+        }
       });
 
-      document.getElementById('importFileInput')?.addEventListener('change', (e) => {
-        const file = e.target.files[0];
+      // 由按鈕主動觸發 sr-only 的檔案輸入欄位，改善手機端點擊反應
+      const importFileInput = document.getElementById('importFileInput');
+      document.getElementById('importDataTriggerBtn')?.addEventListener('click', () => {
+        if (importFileInput) {
+          importFileInput.value = '';
+          importFileInput.click();
+        }
+      });
+
+      importFileInput?.addEventListener('change', (e) => {
+        const inputEl = e.target;
+        const file = inputEl.files && inputEl.files[0];
         if (!file) return;
+
+        if (file.size === 0) {
+          setBackupStatus(`所選檔案「${file.name}」是空檔案（0 位元組）！這代表先前匯出時可能因圖片過大而被瀏覽器中斷。`, 'error');
+          showToast('所選檔案為空檔', 'ph-x-circle');
+          inputEl.value = '';
+          return;
+        }
+
+        setBackupStatus(`正在讀取「${file.name}」（${(file.size / 1024).toFixed(1)} KB）...`, 'info');
+
         const reader = new FileReader();
         reader.onload = async (event) => {
           try {
-            const imported = JSON.parse(event.target.result);
-            if (Array.isArray(imported)) {
-              activities = imported.map(item => {
-                if (!item.categories) item.categories = item.category ? [item.category] : [];
-                if (typeof item.isArchived !== 'boolean') item.isArchived = false;
-                if (typeof item.color !== 'string') item.color = '';
-                if (!item.fieldValues || typeof item.fieldValues !== 'object') item.fieldValues = {};
-                if (!Array.isArray(item.subItems)) item.subItems = [];
-                if (item.history) {
-                  item.history = item.history.map(h => ({
-                    ...h,
-                    note: h.note || '',
-                    image: h.image || '',
-                    customFieldValues: (h.customFieldValues && typeof h.customFieldValues === 'object') ? h.customFieldValues : {},
-                    selectedSubItemIds: Array.isArray(h.selectedSubItemIds) ? h.selectedSubItemIds : []
-                  }));
-                }
-                return item;
-              });
-            } else if (imported.activities && Array.isArray(imported.activities)) {
-              activities = imported.activities.map(item => {
-                if (!item.categories) item.categories = item.category ? [item.category] : [];
-                if (typeof item.isArchived !== 'boolean') item.isArchived = false;
-                if (typeof item.color !== 'string') item.color = '';
-                if (!item.fieldValues || typeof item.fieldValues !== 'object') item.fieldValues = {};
-                if (!Array.isArray(item.subItems)) item.subItems = [];
-                if (item.history) {
-                  item.history = item.history.map(h => ({
-                    ...h,
-                    note: h.note || '',
-                    image: h.image || '',
-                    customFieldValues: (h.customFieldValues && typeof h.customFieldValues === 'object') ? h.customFieldValues : {},
-                    selectedSubItemIds: Array.isArray(h.selectedSubItemIds) ? h.selectedSubItemIds : []
-                  }));
-                }
-                return item;
-              });
-              if (Array.isArray(imported.categories)) categories = imported.categories;
-              if (imported.categoryConfigs && typeof imported.categoryConfigs === 'object') categoryConfigs = imported.categoryConfigs;
-              if (Array.isArray(imported.customColors)) customColors = imported.customColors;
-            } else {
-              showToast("格式錯誤，無法匯入", "ph-x-circle");
-              return;
-            }
-            await saveData();
-            await saveCategories();
-            await saveCategoryConfigs();
-            await saveCustomColors();
-            refreshAll();
-            updateStorageUsageUI();
-            closeBackupModal();
-            showToast("成功匯入紀錄資料！");
+            await importBackupFromRawText(event.target.result, file.name);
           } catch (err) {
-            showToast("檔案讀取失敗", "ph-x-circle");
+            console.error('匯入過程發生未預期錯誤', err);
+            setBackupStatus(`匯入失敗：${err?.message || '未知錯誤'}`, 'error');
+            showToast('檔案讀取失敗', 'ph-x-circle');
+          } finally {
+            // 重置 input 值，確保重複選取同一個檔案也能觸發 change 事件
+            inputEl.value = '';
           }
         };
-        reader.readAsText(file);
+        reader.onerror = () => {
+          const errName = reader.error ? reader.error.name : '讀取錯誤';
+          setBackupStatus(`無法讀取「${file.name}」（${errName}），請嘗試先將檔案存至裝置本機再匯入。`, 'error');
+          showToast('檔案讀取失敗', 'ph-x-circle');
+          inputEl.value = '';
+        };
+        reader.onabort = () => {
+          setBackupStatus(`已中止讀取「${file.name}」。`, 'warning');
+          inputEl.value = '';
+        };
+        reader.readAsText(file, 'UTF-8');
       });
 
       switchView('home');
