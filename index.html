@@ -186,8 +186,8 @@
           </button>
         </div>
 
-        <!-- 當天可執行的未完成計畫目標標籤列（整塊對應顏色、無圓點，點擊直跳計畫頁對應卡片） -->
-        <div id="homeGoalsRow" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 select-none touch-pan-x"></div>
+        <!-- 當天可執行的未完成計畫目標標籤列（最前方目標圖示＋可橫向捲動的目標標籤，點擊直跳計畫頁對應卡片） -->
+        <div id="homeGoalsRow" class="hidden flex items-center gap-1.5 py-0.5 select-none"></div>
 
         <!-- Horizontal Category Filter Tabs -->
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs select-none touch-pan-x" id="homeCategoryTabs"></div>
@@ -219,11 +219,38 @@
 
       <!-- VIEW 2: PLAN (計畫：記錄特別的日子 / 新年新希望 / 計畫目標) -->
       <section id="viewPlan" class="space-y-3.5 hidden view-transition">
+        <!-- Keyword Search Bar for D-Days, Wishes & Goals -->
+        <div class="space-y-2">
+          <div class="relative">
+            <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
+            <input
+              type="search"
+              id="planSearchInput"
+              placeholder="搜尋特別日子、新希望或計畫目標..."
+              class="w-full bg-neutral-100 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs pl-8 pr-8 py-2 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-700 focus:outline-none transition"
+            />
+            <button type="button" id="clearPlanSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600" aria-label="清除搜尋">
+              <i class="ph ph-x-circle text-sm"></i>
+            </button>
+          </div>
+
+          <div id="planSearchResultBox" class="hidden p-3 rounded-2xl border border-blue-200/80 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5 min-w-0">
+                <i class="ph ph-magnifying-glass text-blue-600 dark:text-blue-400 flex-shrink-0"></i>
+                <span id="planSearchResultTitle" class="truncate">搜尋結果</span>
+              </span>
+              <span id="planSearchResultBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-bold flex-shrink-0">0 項</span>
+            </div>
+            <div id="planSearchResultList" class="space-y-2 max-h-72 overflow-y-auto no-scrollbar"></div>
+          </div>
+        </div>
+
         <!-- D-Day Section: 記錄特別的日子（一次最多顯示 4 張，超過可上下滑動） -->
         <div class="space-y-2">
           <div class="flex items-center justify-between px-0.5">
             <div class="flex items-center gap-1.5">
-              <i class="ph ph-calendar-heart text-sm text-blue-600 dark:text-blue-400"></i>
+              <i class="ph ph-calendar-star text-sm text-blue-600 dark:text-blue-400"></i>
               <span class="text-xs font-bold text-neutral-800 dark:text-neutral-200">記錄特別的日子</span>
               <span id="planDDayCountBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-neutral-200/80 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 font-bold">0</span>
             </div>
@@ -608,6 +635,34 @@
 
       <!-- VIEW 5: YEAR GRID (格子：每日記錄 / 檢視格子) -->
       <section id="viewGrid" class="space-y-3 hidden view-transition">
+        <!-- Keyword Search Bar for Grid Items, Options & Daily Notes -->
+        <div class="space-y-2">
+          <div class="relative">
+            <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
+            <input
+              type="search"
+              id="gridSearchInput"
+              placeholder="搜尋項目、選項或筆記，檢視相關日子..."
+              class="w-full bg-neutral-100 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs pl-8 pr-8 py-2 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-700 focus:outline-none transition"
+            />
+            <button type="button" id="clearGridSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600" aria-label="清除搜尋">
+              <i class="ph ph-x-circle text-sm"></i>
+            </button>
+          </div>
+
+          <div id="gridSearchResultBox" class="hidden p-3 rounded-2xl border border-blue-200/80 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5 min-w-0">
+                <i class="ph ph-calendar-check text-blue-600 dark:text-blue-400 flex-shrink-0"></i>
+                <span id="gridSearchResultTitle" class="truncate">相關日子</span>
+              </span>
+              <span id="gridSearchResultBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-bold flex-shrink-0">0 天</span>
+            </div>
+            <div id="gridSearchMatchedItems" class="hidden flex items-center gap-1.5 flex-wrap"></div>
+            <div id="gridSearchResultList" class="space-y-1.5 max-h-64 overflow-y-auto no-scrollbar"></div>
+          </div>
+        </div>
+
         <!-- Sub tabs: 每日記錄 / 檢視格子 -->
         <div class="bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl flex items-center justify-between text-xs font-semibold">
           <button type="button" id="gridSubTabDaily" class="flex-1 py-1.5 rounded-lg text-center transition bg-white dark:bg-white text-neutral-950 dark:text-neutral-950 shadow-sm font-bold" onclick="switchGridSubTab('daily')">每日記錄</button>
@@ -702,13 +757,12 @@
     <!-- FLOATING POPOVER: COMPLETION STATUS (已完成 / 半完成 / 未完成，僅新年新希望使用) -->
     <div id="completionStatusPopover" class="hidden fixed z-[70] w-32 bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-2xl p-1 space-y-0.5">
       <button type="button" onclick="applyPopoverCompletionStatus('done')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition">
-        <i class="ph-fill ph-check-circle text-sm text-emerald-600 dark:text-emerald-400"></i>
+        <i class="ph-fill ph-check-circle text-sm text-neutral-900 dark:text-white"></i>
         <span>已完成</span>
       </button>
       <button type="button" onclick="applyPopoverCompletionStatus('half')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition">
-        <svg class="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 20 20" aria-hidden="true">
-          <circle cx="10" cy="10" r="8.5" fill="rgba(16, 185, 129, 0.22)" />
-          <path d="M10 1.5 A8.5 8.5 0 0 0 10 18.5 Z" fill="#10b981" />
+        <svg class="w-3.5 h-3.5 flex-shrink-0 text-neutral-900 dark:text-white" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M10 1.5 A8.5 8.5 0 0 0 10 18.5 Z" fill="currentColor" />
         </svg>
         <span>半完成</span>
       </button>
@@ -773,9 +827,9 @@
             <label class="text-[11px] text-neutral-400 font-medium block">備註 (選填)</label>
             <textarea
               id="ddayNoteInput"
-              rows="2"
+              rows="1"
               placeholder="補充說明..."
-              class="w-full text-xs bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 px-3 py-2 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-600 focus:outline-none resize-none leading-relaxed"
+              class="block w-full text-xs bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 px-3 py-2 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-600 focus:outline-none resize-none overflow-hidden leading-5 min-h-[36px]"
               oninput="autoResizeTextarea(this)"
             ></textarea>
           </div>
@@ -942,9 +996,9 @@
             <label class="text-[11px] text-neutral-400 font-medium block">備註 (選填)</label>
             <textarea
               id="goalNoteInput"
-              rows="2"
+              rows="1"
               placeholder="補充說明或目標細節..."
-              class="w-full text-xs bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 px-3 py-2 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-600 focus:outline-none resize-none leading-relaxed"
+              class="block w-full text-xs bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 px-3 py-2 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-600 focus:outline-none resize-none overflow-hidden leading-5 min-h-[36px]"
               oninput="autoResizeTextarea(this)"
             ></textarea>
           </div>
@@ -985,7 +1039,6 @@
           <div class="space-y-2 pt-1 border-t border-neutral-100 dark:border-neutral-800">
             <div class="flex items-center justify-between">
               <label class="text-[11px] font-bold text-neutral-700 dark:text-neutral-300">選項設定</label>
-              <span class="text-[10px] text-neutral-400">點圓點可改顏色</span>
             </div>
             <div class="flex gap-1.5">
               <input
@@ -1051,13 +1104,19 @@
             class="w-full bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-xs px-3 py-2 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-600 focus:outline-none resize-none leading-relaxed"
           ></textarea>
         </div>
-        <div class="flex gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
-          <button type="button" onclick="jumpToDailyFromDayModal()" class="flex-1 py-2 text-xs font-semibold rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
-            前往每日記錄
+        <div class="space-y-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+          <button type="button" id="ygDayModalHistoryBtn" onclick="jumpToHistoryFromDayModal()" class="w-full py-2 px-3 rounded-xl border border-blue-200/80 dark:border-blue-900/60 bg-blue-50/70 hover:bg-blue-100/80 dark:bg-blue-950/30 dark:hover:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+            <i class="ph ph-list-dashes text-sm"></i>
+            <span id="ygDayModalHistoryBtnLabel">查看當日歷史明細</span>
           </button>
-          <button type="button" onclick="saveAndCloseYearGridDayModal()" class="flex-1 py-2 text-xs font-bold rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-950">
-            完成
-          </button>
+          <div class="flex gap-2">
+            <button type="button" onclick="jumpToDailyFromDayModal()" class="flex-1 py-2 text-xs font-semibold rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
+              前往每日記錄
+            </button>
+            <button type="button" onclick="saveAndCloseYearGridDayModal()" class="flex-1 py-2 text-xs font-bold rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-950">
+              完成
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1670,6 +1729,7 @@
     let reportPeriod = 'day';
     let reportRankMode = 'frequency';
     let isHistoryLogExpanded = false;
+    let historyLogEnsureDateKey = null;
     let isOverdueExpanded = false;
     let isPeriodBarsExpanded = false;
     let reportCalMode = 'category';
@@ -1917,9 +1977,8 @@
     }
 
     function getHalfCircleIconHTML(sizeClass = 'w-4 h-4') {
-      return `<svg class="${sizeClass} flex-shrink-0" viewBox="0 0 20 20" aria-hidden="true">
-        <circle cx="10" cy="10" r="8.5" fill="rgba(16, 185, 129, 0.22)" />
-        <path d="M10 1.5 A8.5 8.5 0 0 0 10 18.5 Z" fill="#10b981" />
+      return `<svg class="${sizeClass} flex-shrink-0 text-neutral-900 dark:text-white" viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M10 1.5 A8.5 8.5 0 0 0 10 18.5 Z" fill="currentColor" />
       </svg>`;
     }
 
@@ -1996,7 +2055,10 @@
     function autoResizeTextarea(el) {
       if (!el) return;
       el.style.height = 'auto';
-      el.style.height = Math.max(30, el.scrollHeight) + 'px';
+      // 僅在元素可見（scrollHeight > 0）時套用高度，避免隱藏彈窗被壓縮導致文字上下偏移
+      if (el.scrollHeight > 0) {
+        el.style.height = Math.max(36, el.scrollHeight) + 'px';
+      }
     }
 
     function parseCurrencyFieldValue(rawVal) {
@@ -2779,12 +2841,13 @@
       document.getElementById('ddayDateInput').value = existing ? existing.targetDate : (options.presetDate || getLocalDateYMD(new Date()));
       const noteInput = document.getElementById('ddayNoteInput');
       noteInput.value = existing ? (existing.note || '') : (options.presetNote || '');
-      autoResizeTextarea(noteInput);
+      noteInput.style.height = 'auto';
 
       document.getElementById('ddayDeleteBtn')?.classList.toggle('hidden', !existing);
       renderDDayModalColorSwatches();
       renderDDayModalPinButton();
       document.getElementById('ddayModal')?.classList.remove('hidden');
+      autoResizeTextarea(noteInput);
       setTimeout(() => document.getElementById('ddayTitleInput')?.focus(), 50);
     }
 
@@ -2999,9 +3062,10 @@
       document.getElementById('wishTitleInput').value = wish.title || '';
       const noteInput = document.getElementById('wishNoteInput');
       noteInput.value = wish.note || '';
-      autoResizeTextarea(noteInput);
+      noteInput.style.height = 'auto';
       renderWishModalStatusButtons();
       document.getElementById('wishModal')?.classList.remove('hidden');
+      autoResizeTextarea(noteInput);
       setTimeout(() => document.getElementById('wishTitleInput')?.focus(), 50);
     }
 
@@ -3182,8 +3246,8 @@
         elapsedPct = Math.min(100, Math.max(0, Math.round(((now.getTime() - start) / (end - start)) * 100)));
       }
 
-      const sLabel = goal.startDate ? goal.startDate.slice(5).replace('-', '/') : '';
-      const eLabel = goal.endDate ? goal.endDate.slice(5).replace('-', '/') : '';
+      const sLabel = goal.startDate ? goal.startDate.replace(/-/g, '/') : '';
+      const eLabel = goal.endDate ? goal.endDate.replace(/-/g, '/') : '';
       let label = '不限區間';
       if (sLabel && eLabel) label = `${sLabel}~${eLabel}`;
       else if (sLabel) label = `${sLabel} 起`;
@@ -3300,19 +3364,26 @@
         return;
       }
       rowEl.classList.remove('hidden');
-      rowEl.innerHTML = relevant.map(g => {
-        const bgColor = g.color || '#2563EB';
-        const textColor = getContrastTextColor(bgColor);
-        return `<button type="button" onclick="jumpToPlanGoal('${g.id}')" style="background-color:${bgColor}; color:${textColor};" class="px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap shadow-xs active:scale-95 transition flex-shrink-0">
-          ${escapeHTML(g.title)}
-        </button>`;
-      }).join('');
+      rowEl.innerHTML = `<i class="ph ph-target text-sm text-neutral-500 dark:text-neutral-400 flex-shrink-0" title="進行中的計畫目標" aria-hidden="true"></i>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x flex-1 min-w-0">
+          ${relevant.map(g => {
+            const bgColor = g.color || '#2563EB';
+            const textColor = getContrastTextColor(bgColor);
+            return `<button type="button" onclick="jumpToPlanGoal('${g.id}')" style="background-color:${bgColor}; color:${textColor};" class="px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap shadow-xs active:scale-95 transition flex-shrink-0">
+              ${escapeHTML(g.title)}
+            </button>`;
+          }).join('')}
+        </div>`;
     }
 
-    function jumpToPlanGoal(goalId) {
-      planSubTab = 'short';
+    function jumpToPlanGoal(goalId, isArchived = false) {
+      const targetTab = isArchived ? 'archived' : 'short';
       planShortScopeFilter = 'ALL';
-      switchView('plan');
+      if (currentView !== 'plan') {
+        planSubTab = targetTab;
+        switchView('plan');
+      }
+      switchPlanSubTab(targetTab);
       setTimeout(() => {
         const card = document.getElementById(`plan-goal-card-${goalId}`);
         if (card) {
@@ -3323,6 +3394,7 @@
       }, 90);
     }
 
+    // 建立單欄計畫目標卡片（保留完整年份區間，移除「時間已過」前小直線與「手動檢核項目」提示）
     function createShortGoalCard(goal) {
       const progress = computeGoalProgress(goal);
       const linkedDDay = goal.ddayId ? ddays.find(d => d.id === goal.ddayId) : null;
@@ -3357,7 +3429,7 @@
       const elapsedLegendHTML = (showElapsedBar || remainingLabel)
         ? `<div class="flex items-center justify-between text-[10px] font-mono text-neutral-400 leading-none pt-0.5">
             ${showElapsedBar
-              ? `<span class="inline-flex items-center gap-1"><span class="inline-block w-0.5 h-2.5 bg-neutral-900/60 dark:bg-white/80 rounded-full flex-shrink-0"></span><span>時間已過 ${progress.windowInfo.elapsedPct}%</span></span>`
+              ? `<span>時間已過 ${progress.windowInfo.elapsedPct}%</span>`
               : `<span></span>`}
             ${remainingLabel ? `<span>${escapeHTML(remainingLabel)}</span>` : ''}
           </div>`
@@ -3369,7 +3441,7 @@
         const manualBtn = !goal.isArchived
           ? `<button type="button" onclick="toggleGoalManualDone('${goal.id}')" class="px-2.5 py-1 rounded-xl text-xs font-bold transition active:scale-95 flex items-center gap-1 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 ${done ? 'text-emerald-600 dark:text-emerald-400' : 'text-neutral-700 dark:text-neutral-300'}"><i class="ph${done ? '-fill' : ''} ph-check-circle text-sm"></i><span>${done ? '已完成' : '標記完成'}</span></button>`
           : `<span class="text-[11px] font-semibold ${done ? 'text-emerald-600 dark:text-emerald-400' : 'text-neutral-400'}">${done ? '已完成' : '未完成'}</span>`;
-        bodyHTML = `<div class="flex items-center justify-between gap-2 pt-0.5"><span class="text-[11px] text-neutral-400">手動檢核項目</span>${manualBtn}</div>`;
+        bodyHTML = `<div class="flex items-center justify-end gap-2 pt-0.5">${manualBtn}</div>`;
       } else {
         const overallSummaryLabel = progress.totalItemsCount === 1
           ? `${progress.perActivity[0].current} / ${progress.perActivity[0].target} ${escapeHTML(progress.perActivity[0].unit)}`
@@ -3467,8 +3539,214 @@
       });
     }
 
+    function renderPlanSearchResults(query = '') {
+      const box = document.getElementById('planSearchResultBox');
+      const titleEl = document.getElementById('planSearchResultTitle');
+      const badgeEl = document.getElementById('planSearchResultBadge');
+      const listEl = document.getElementById('planSearchResultList');
+      const clearBtn = document.getElementById('clearPlanSearchBtn');
+      if (!box || !listEl) return;
+
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        box.classList.add('hidden');
+        clearBtn?.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+
+      clearBtn?.classList.remove('hidden');
+      box.classList.remove('hidden');
+      listEl.innerHTML = '';
+
+      // 1. 搜尋特別的日子（名稱、備註、日期）
+      const matchedDDays = ddays
+        .filter(item => {
+          const titleMatch = (item.title || '').toLowerCase().includes(q);
+          const noteMatch = (item.note || '').toLowerCase().includes(q);
+          const dateRaw = (item.targetDate || '').toLowerCase();
+          const dateSlash = dateRaw.replace(/-/g, '/');
+          return titleMatch || noteMatch || dateRaw.includes(q) || dateSlash.includes(q);
+        })
+        .sort((a, b) => {
+          if (Boolean(a.isPinned) !== Boolean(b.isPinned)) return a.isPinned ? -1 : 1;
+          const ia = getDDayInfo(a.targetDate);
+          const ib = getDDayInfo(b.targetDate);
+          const rank = (s) => s === 'today' ? 0 : (s === 'future' ? 1 : 2);
+          if (rank(ia.state) !== rank(ib.state)) return rank(ia.state) - rank(ib.state);
+          if (ia.state === 'future') return ia.diffDays - ib.diffDays;
+          return ib.diffDays - ia.diffDays;
+        });
+
+      // 2. 搜尋新年新希望（含已封存；比對內容、備註、年度、連結的特別日子名稱）
+      const matchedWishes = goals
+        .filter(g => g.type === 'annual')
+        .filter(wish => {
+          const titleMatch = (wish.title || '').toLowerCase().includes(q);
+          const noteMatch = (wish.note || '').toLowerCase().includes(q);
+          const yearMatch = String(wish.year || '').includes(q);
+          const linkedDDay = wish.ddayId ? ddays.find(d => d.id === wish.ddayId) : null;
+          const ddayMatch = Boolean(linkedDDay && (linkedDDay.title || '').toLowerCase().includes(q));
+          return titleMatch || noteMatch || yearMatch || ddayMatch;
+        })
+        .sort((a, b) => ((b.year || 0) - (a.year || 0)) || (a.sortOrder - b.sortOrder) || (a.createdAt - b.createdAt));
+
+      // 3. 搜尋計畫目標（含已封存；比對名稱、備註、日期區間、連結的特別日子、綁定追蹤項目與分類）
+      const matchedShortGoals = goals
+        .filter(g => g.type === 'short')
+        .filter(goal => {
+          const titleMatch = (goal.title || '').toLowerCase().includes(q);
+          const noteMatch = (goal.note || '').toLowerCase().includes(q);
+          const sDate = (goal.startDate || '').toLowerCase();
+          const eDate = (goal.endDate || '').toLowerCase();
+          const dateMatch = sDate.includes(q) || sDate.replace(/-/g, '/').includes(q) ||
+            eDate.includes(q) || eDate.replace(/-/g, '/').includes(q);
+          const linkedDDay = goal.ddayId ? ddays.find(d => d.id === goal.ddayId) : null;
+          const ddayMatch = Boolean(linkedDDay && (linkedDDay.title || '').toLowerCase().includes(q));
+          const actIds = getNormalizedActivityTargets(goal).map(t => t.activityId);
+          const activityMatch = actIds.some(actId => {
+            const act = activities.find(a => a.id === actId);
+            if (!act) return false;
+            return (act.name || '').toLowerCase().includes(q) ||
+              (act.categories || []).some(c => c.toLowerCase().includes(q));
+          });
+          return titleMatch || noteMatch || dateMatch || ddayMatch || activityMatch;
+        })
+        .sort((a, b) => {
+          if (Boolean(a.isArchived) !== Boolean(b.isArchived)) return a.isArchived ? 1 : -1;
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+
+      const totalCount = matchedDDays.length + matchedWishes.length + matchedShortGoals.length;
+      if (titleEl) titleEl.innerText = `「${query.trim()}」搜尋結果`;
+      if (badgeEl) badgeEl.innerText = `${totalCount} 項`;
+
+      if (totalCount === 0) {
+        listEl.innerHTML = '<div class="py-4 text-center text-xs text-neutral-400">找不到相符的特別日子、新希望或計畫目標</div>';
+        return;
+      }
+
+      if (matchedDDays.length > 0) {
+        const group = document.createElement('div');
+        group.className = 'space-y-1';
+        group.innerHTML = `<div class="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 px-0.5">特別的日子 (${matchedDDays.length})</div>`;
+        matchedDDays.forEach(item => {
+          const info = getDDayInfo(item.targetDate);
+          const customColor = item.color || '';
+          const badgeStyle = customColor ? `style="color:${customColor};"` : '';
+          const badgeCls = customColor
+            ? ''
+            : (info.state === 'today'
+                ? 'text-blue-600 dark:text-blue-400'
+                : (info.state === 'future' ? 'text-neutral-900 dark:text-white' : 'text-neutral-500 dark:text-neutral-400'));
+          const pinIcon = item.isPinned ? '<i class="ph-fill ph-push-pin text-[11px] text-blue-600 dark:text-blue-400 flex-shrink-0"></i>' : '';
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.onclick = () => openDDayModal(item.id);
+          card.className = 'w-full p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 hover:border-blue-400 dark:hover:border-blue-500 text-left space-y-0.5 transition active:scale-[0.99]';
+          if (customColor) card.style.borderLeft = `3px solid ${customColor}`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-1 min-w-0">
+                <span class="font-bold text-neutral-900 dark:text-neutral-100 truncate">${escapeHTML(item.title)}</span>
+                ${pinIcon}
+              </div>
+              <div class="flex items-baseline gap-1.5 flex-shrink-0 font-mono">
+                <span class="text-xs font-black ${badgeCls}" ${badgeStyle}>${escapeHTML(info.badge)}</span>
+                <span class="text-[10px] text-neutral-400">${escapeHTML(item.targetDate.replace(/-/g, '/'))}</span>
+              </div>
+            </div>
+            ${item.note ? `<p class="text-[11px] text-neutral-500 dark:text-neutral-400 line-clamp-2 break-words leading-snug">${linkifyText(item.note)}</p>` : ''}
+          `;
+          group.appendChild(card);
+        });
+        listEl.appendChild(group);
+      }
+
+      if (matchedWishes.length > 0) {
+        const group = document.createElement('div');
+        group.className = 'space-y-1';
+        group.innerHTML = `<div class="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 px-0.5">新年新希望 (${matchedWishes.length})</div>`;
+        matchedWishes.forEach(wish => {
+          const st = getGoalCompletionStatus(wish);
+          let statusIconHTML = '<i class="ph ph-circle text-sm text-neutral-400 flex-shrink-0"></i>';
+          if (st === 'done') statusIconHTML = '<i class="ph-fill ph-check-circle text-sm text-neutral-900 dark:text-white flex-shrink-0"></i>';
+          else if (st === 'half') statusIconHTML = getHalfCircleIconHTML('w-3.5 h-3.5');
+          const archivedBadge = wish.isArchived
+            ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-400 flex-shrink-0">已封存</span>'
+            : '';
+          const linkedDDay = wish.ddayId ? ddays.find(d => d.id === wish.ddayId) : null;
+          const ddayTag = linkedDDay
+            ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-mono font-semibold text-blue-600 dark:text-blue-400 flex-shrink-0"><i class="ph ph-calendar-star text-[11px]"></i>${escapeHTML(getDDayInfo(linkedDDay.targetDate).badge)}</span>`
+            : '';
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.onclick = () => openWishModal(wish.id);
+          card.className = 'w-full p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 hover:border-blue-400 dark:hover:border-blue-500 text-left space-y-0.5 transition active:scale-[0.99]';
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                ${statusIconHTML}
+                <span class="font-bold text-neutral-900 dark:text-neutral-100 truncate">${escapeHTML(wish.title)}</span>
+                ${ddayTag}
+                ${archivedBadge}
+              </div>
+              <span class="text-[10px] font-mono text-neutral-400 flex-shrink-0">${wish.year} 年</span>
+            </div>
+            ${wish.note ? `<p class="text-[11px] text-neutral-500 dark:text-neutral-400 line-clamp-2 break-words leading-snug pl-5">${linkifyText(wish.note)}</p>` : ''}
+          `;
+          group.appendChild(card);
+        });
+        listEl.appendChild(group);
+      }
+
+      if (matchedShortGoals.length > 0) {
+        const group = document.createElement('div');
+        group.className = 'space-y-1';
+        group.innerHTML = `<div class="text-[10px] font-bold text-neutral-500 dark:text-neutral-400 px-0.5">計畫目標 (${matchedShortGoals.length})</div>`;
+        matchedShortGoals.forEach(goal => {
+          const progress = computeGoalProgress(goal);
+          const colorDot = goal.color
+            ? `<span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color:${goal.color}"></span>`
+            : '<span class="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400 flex-shrink-0"></span>';
+          const archivedBadge = goal.isArchived
+            ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-400 flex-shrink-0">已封存</span>'
+            : '';
+          const statusBadge = progress.isAchieved
+            ? '<span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex-shrink-0">達成</span>'
+            : `<span class="text-[10px] font-mono font-bold text-neutral-500 dark:text-neutral-400 flex-shrink-0">${progress.percent}%</span>`;
+          const linkedNames = progress.perActivity.map(p => escapeHTML(p.activity.name)).join('、');
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.onclick = () => jumpToPlanGoal(goal.id, Boolean(goal.isArchived));
+          card.className = 'w-full p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 hover:border-blue-400 dark:hover:border-blue-500 text-left space-y-1 transition active:scale-[0.99]';
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                ${colorDot}
+                <span class="font-bold text-neutral-900 dark:text-neutral-100 truncate">${escapeHTML(goal.title)}</span>
+                ${archivedBadge}
+              </div>
+              ${statusBadge}
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap text-[10px] text-neutral-400 font-mono pl-3.5">
+              <span>${escapeHTML(progress.windowInfo.label)}</span>
+              ${linkedNames ? `<span class="font-sans truncate max-w-full">· ${linkedNames}</span>` : ''}
+            </div>
+            ${goal.note ? `<p class="text-[11px] text-neutral-500 dark:text-neutral-400 line-clamp-2 break-words leading-snug pl-3.5">${linkifyText(goal.note)}</p>` : ''}
+          `;
+          group.appendChild(card);
+        });
+        listEl.appendChild(group);
+      }
+    }
+
     function renderPlanView() {
-      // 1. 記錄特別的日子（一次最多顯示 4 張，超過可上下滑動，不顯示剩餘/已過文字說明）
+      renderPlanSearchResults(document.getElementById('planSearchInput')?.value || '');
+      // 1. 記錄特別的日子（一次最多顯示 4 張，超過可上下滑動，不顯示備註與剩餘/已過文字說明）
       const ddayCountBadge = document.getElementById('planDDayCountBadge');
       const ddayEmpty = document.getElementById('planDDayEmpty');
       const ddayWrap = document.getElementById('planDDayScrollWrap');
@@ -3513,11 +3791,11 @@
               : '';
 
             card.innerHTML = `
-              <div class="flex items-center justify-between gap-1">
+              <div class="w-full flex items-center justify-between gap-1">
                 <span class="text-xs font-bold text-neutral-900 dark:text-neutral-100 truncate">${escapeHTML(item.title)}</span>
                 ${pinIcon}
               </div>
-              <div class="flex items-baseline justify-between gap-1">
+              <div class="w-full flex items-baseline justify-between gap-1">
                 <span class="text-base font-black font-mono leading-tight ${badgeColorCls}" ${badgeColorStyle}>${escapeHTML(info.badge)}</span>
                 <span class="text-[10px] font-mono text-neutral-400 truncate">${escapeHTML(item.targetDate.replace(/-/g, '/'))}</span>
               </div>
@@ -3583,24 +3861,26 @@
             row.dataset.goalId = wish.id;
 
             let statusIconHTML = `<i class="ph ph-circle text-sm text-neutral-400"></i>`;
-            if (st === 'done') statusIconHTML = `<i class="ph-fill ph-check-circle text-sm text-emerald-600 dark:text-emerald-400"></i>`;
+            if (st === 'done') statusIconHTML = `<i class="ph-fill ph-check-circle text-sm text-neutral-900 dark:text-white"></i>`;
             else if (st === 'half') statusIconHTML = getHalfCircleIconHTML('w-3.5 h-3.5');
 
             let ddayChipHTML = '';
             if (linkedDDay) {
               const info = getDDayInfo(linkedDDay.targetDate);
-              ddayChipHTML = `<button type="button" onclick="event.stopPropagation(); openDDayModal('${linkedDDay.id}')" class="mt-0.5 inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-blue-600 dark:text-blue-400 hover:underline"><i class="ph ph-calendar-heart text-[11px]"></i>${escapeHTML(info.badge)}</button>`;
+              ddayChipHTML = `<button type="button" onclick="event.stopPropagation(); openDDayModal('${linkedDDay.id}')" class="inline-flex items-center gap-0.5 text-[10px] font-mono font-semibold text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap flex-shrink-0"><i class="ph ph-calendar-star text-[11px]"></i>${escapeHTML(info.badge)}</button>`;
             } else if (st === 'done') {
-              ddayChipHTML = `<button type="button" onclick="event.stopPropagation(); addDDayFromWish('${wish.id}')" class="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-neutral-400 hover:text-blue-600 dark:hover:text-blue-400 transition"><i class="ph ph-calendar-plus text-[11px]"></i>紀念日</button>`;
+              ddayChipHTML = `<button type="button" onclick="event.stopPropagation(); addDDayFromWish('${wish.id}')" class="inline-flex items-center gap-0.5 text-[10px] text-neutral-400 hover:text-blue-600 dark:hover:text-blue-400 transition whitespace-nowrap flex-shrink-0"><i class="ph ph-calendar-plus text-[11px]"></i>紀念日</button>`;
             }
 
             row.innerHTML = `
               <div class="flex items-start gap-1.5 min-w-0 flex-1 cursor-pointer" onclick="if(Date.now() > suppressWishClickUntil) openWishModal('${wish.id}')">
                 <span class="wish-num-label text-xs font-bold text-neutral-900 dark:text-neutral-100 leading-[22px] flex-shrink-0 cursor-grab active:cursor-grabbing font-mono">${idx + 1}.</span>
                 <div class="min-w-0 flex-1">
-                  <div class="text-xs font-bold text-neutral-900 dark:text-neutral-100 leading-[22px] break-words">${escapeHTML(wish.title)}</div>
+                  <div class="flex items-center gap-1.5 flex-wrap leading-[22px]">
+                    <span class="text-xs font-bold text-neutral-900 dark:text-neutral-100 leading-[22px] break-words">${escapeHTML(wish.title)}</span>
+                    ${ddayChipHTML}
+                  </div>
                   ${wish.note ? `<div class="text-[11px] text-neutral-400 dark:text-neutral-500 leading-snug whitespace-pre-line break-words">${escapeHTML(wish.note)}</div>` : ''}
-                  ${ddayChipHTML}
                 </div>
               </div>
               <div class="flex items-center gap-1 flex-shrink-0 h-[22px]">
@@ -3690,8 +3970,7 @@
       const sel = document.getElementById('goalDDaySelect');
       if (!sel) return;
       sel.innerHTML = `<option value="">無相關日子</option>` + ddays.map(d => {
-        const info = getDDayInfo(d.targetDate);
-        return `<option value="${d.id}" ${goalModalState.ddayId === d.id ? 'selected' : ''}>${escapeHTML(d.title)} (${d.targetDate.replace(/-/g, '/')} · ${info.badge})</option>`;
+        return `<option value="${d.id}" ${goalModalState.ddayId === d.id ? 'selected' : ''}>${escapeHTML(d.title)} (${d.targetDate.replace(/-/g, '/')})</option>`;
       }).join('');
     }
 
@@ -3878,7 +4157,7 @@
       if (endInput) endInput.value = existing ? (existing.endDate || '') : getLocalDateYMD(plus30);
       if (noteInput) {
         noteInput.value = existing ? (existing.note || '') : '';
-        autoResizeTextarea(noteInput);
+        noteInput.style.height = 'auto';
       }
 
       renderGoalModalDDaySelect();
@@ -3887,6 +4166,7 @@
       renderGoalModalActivityChips();
       renderGoalModalLinkedTargets();
       document.getElementById('goalModal')?.classList.remove('hidden');
+      if (noteInput) autoResizeTextarea(noteInput);
       setTimeout(() => titleInput?.focus(), 50);
     }
 
@@ -6051,11 +6331,37 @@
       const parts = dateStr.split('-');
       if (parts.length !== 3) return;
       const targetDateKey = `${parts[0]}/${String(parseInt(parts[1], 10)).padStart(2, '0')}/${String(parseInt(parts[2], 10)).padStart(2, '0')}`;
-      const targetHeader = document.getElementById(`history-date-group-${targetDateKey}`);
+      let targetHeader = document.getElementById(`history-date-group-${targetDateKey}`);
+      if (!targetHeader && countActivityRecordsOnDate(dateStr) > 0) {
+        historyLogEnsureDateKey = targetDateKey;
+        renderReportView();
+        targetHeader = document.getElementById(`history-date-group-${targetDateKey}`);
+      }
       if (targetHeader) {
-        targetHeader.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        targetHeader.classList.add('bg-blue-100', 'dark:bg-blue-950/60', 'transition-colors');
-        setTimeout(() => targetHeader.classList.remove('bg-blue-100', 'dark:bg-blue-950/60'), 1500);
+        if (!isHistoryLogExpanded) {
+          isHistoryLogExpanded = true;
+          document.getElementById('reportHistoryLogContainer')?.classList.remove('hidden');
+          const caret = document.getElementById('historyLogCaret');
+          if (caret) caret.className = 'ph ph-caret-up text-neutral-400 transition-transform duration-200 text-sm';
+        }
+        const logContainer = document.getElementById('reportHistoryLogContainer');
+        const listEl = document.getElementById('reportHistoryLogList');
+        const mainContainer = document.getElementById('mainContainer');
+        if (logContainer && mainContainer) {
+          const cRect = logContainer.getBoundingClientRect();
+          const mRect = mainContainer.getBoundingClientRect();
+          mainContainer.scrollTop += cRect.top - mRect.top - 8;
+        }
+        if (listEl) {
+          const hRect = targetHeader.getBoundingClientRect();
+          const lRect = listEl.getBoundingClientRect();
+          listEl.scrollTop += hRect.top - lRect.top - 4;
+        } else {
+          targetHeader.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        const flashEl = targetHeader.firstElementChild || targetHeader;
+        flashEl.classList.add('bg-blue-100', 'dark:bg-blue-950/60', 'transition-colors');
+        setTimeout(() => flashEl.classList.remove('bg-blue-100', 'dark:bg-blue-950/60'), 1600);
       } else {
         showToast(`時間軸無 ${targetDateKey} 的紀錄`, 'ph-magnifying-glass');
       }
@@ -6305,7 +6611,25 @@
       } else {
         const dateGroups = {};
         const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
-        allLogs.slice(0, 150).forEach(log => {
+        let displayLogs = allLogs.slice(0, 150);
+        if (historyLogEnsureDateKey && displayLogs.length < allLogs.length) {
+          const oldestShown = displayLogs[displayLogs.length - 1];
+          const oldestDate = oldestShown ? new Date(oldestShown.timestamp) : null;
+          const oldestKey = oldestDate
+            ? `${oldestDate.getFullYear()}/${String(oldestDate.getMonth() + 1).padStart(2, '0')}/${String(oldestDate.getDate()).padStart(2, '0')}`
+            : '';
+          if (oldestKey && historyLogEnsureDateKey <= oldestKey) {
+            let cutoffIdx = displayLogs.length;
+            for (let i = 150; i < allLogs.length; i++) {
+              const ld = new Date(allLogs[i].timestamp);
+              const lKey = `${ld.getFullYear()}/${String(ld.getMonth() + 1).padStart(2, '0')}/${String(ld.getDate()).padStart(2, '0')}`;
+              if (lKey >= historyLogEnsureDateKey) cutoffIdx = i + 1;
+              else break;
+            }
+            displayLogs = allLogs.slice(0, cutoffIdx);
+          }
+        }
+        displayLogs.forEach(log => {
           const d = new Date(log.timestamp);
           const dateKey = `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
           if (!dateGroups[dateKey]) {
@@ -6358,10 +6682,10 @@
           reportHistoryLogList.appendChild(groupBlock);
         });
 
-        if (allLogs.length > 150) {
+        if (allLogs.length > displayLogs.length) {
           const moreTip = document.createElement('div');
           moreTip.className = 'text-center text-xs text-neutral-400 py-1.5';
-          moreTip.innerText = `僅顯示最近 150 筆 (共 ${allLogs.length} 筆)`;
+          moreTip.innerText = `僅顯示最近 ${displayLogs.length} 筆 (共 ${allLogs.length} 筆)`;
           reportHistoryLogList.appendChild(moreTip);
         }
       }
@@ -6478,6 +6802,15 @@
       return base;
     }
 
+    function getISOWeekNumber(dateObj) {
+      const temp = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+      const dayNum = (temp.getDay() + 6) % 7;
+      temp.setDate(temp.getDate() - dayNum + 3);
+      const firstThursday = new Date(temp.getFullYear(), 0, 4);
+      const diff = temp - firstThursday;
+      return 1 + Math.round(((diff / 86400000) - 3 + ((firstThursday.getDay() + 6) % 7)) / 7);
+    }
+
     function syncGridAnnualPeriodToDate(ymdStr) {
       const d = parseLocalYMD(ymdStr);
       if (!d) return;
@@ -6592,13 +6925,14 @@
       showToast('已清除筆記');
     }
 
-    function jumpToYearGridAnnual(itemId) {
+    function jumpToYearGridAnnual(itemId, highlightOptId = null) {
       gridAnnualItemId = itemId;
-      gridAnnualHighlightOptId = null;
+      gridAnnualHighlightOptId = highlightOptId;
       syncGridAnnualPeriodToDate(gridSelectedDate || getLocalDateYMD(new Date()));
       switchGridSubTab('annual');
     }
 
+    // 切換檢視格子的時間區間（年／月／週）
     function shiftYearGridPeriod(delta) {
       if (gridAnnualMode === 'year') {
         gridAnnualYear += delta;
@@ -6614,6 +6948,7 @@
       renderYearGridAnnualView();
     }
 
+    // 將檢視格子時間區間重設回目前年／月／週
     function resetYearGridPeriod() {
       const now = new Date();
       if (gridAnnualMode === 'year') {
@@ -6627,6 +6962,7 @@
       renderYearGridAnnualView();
     }
 
+    // 切換檢視格子當前顯示的記錄項目
     function shiftYearGridAnnualItem(delta) {
       if (yearGridItems.length === 0) return;
       let idx = yearGridItems.findIndex(i => i.id === gridAnnualItemId);
@@ -6636,9 +6972,145 @@
       renderYearGridAnnualView();
     }
 
+    // 切換檢視格子下方圖例的單一選項高亮篩選
     function toggleYearGridLegendHighlight(optionId) {
       gridAnnualHighlightOptId = (gridAnnualHighlightOptId === optionId) ? null : optionId;
       renderYearGridAnnualView();
+    }
+
+    function renderYearGridSearchResults(query = '') {
+      const box = document.getElementById('gridSearchResultBox');
+      const titleEl = document.getElementById('gridSearchResultTitle');
+      const badgeEl = document.getElementById('gridSearchResultBadge');
+      const matchedItemsEl = document.getElementById('gridSearchMatchedItems');
+      const listEl = document.getElementById('gridSearchResultList');
+      const clearBtn = document.getElementById('clearGridSearchBtn');
+      if (!box || !listEl) return;
+
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        box.classList.add('hidden');
+        clearBtn?.classList.add('hidden');
+        if (matchedItemsEl) {
+          matchedItemsEl.classList.add('hidden');
+          matchedItemsEl.innerHTML = '';
+        }
+        listEl.innerHTML = '';
+        return;
+      }
+
+      clearBtn?.classList.remove('hidden');
+      box.classList.remove('hidden');
+      listEl.innerHTML = '';
+
+      // 收集名稱、備註或選項名稱符合的項目，提供一鍵跳轉至檢視格子（符合單一選項時自動高亮）
+      const matchedItems = [];
+      const dayGroups = {};
+
+      yearGridItems.forEach(item => {
+        const titleMatch = (item.title || '').toLowerCase().includes(q);
+        const itemNoteMatch = (item.note || '').toLowerCase().includes(q);
+        const matchedOptions = (item.options || []).filter(o => (o.label || '').toLowerCase().includes(q));
+        if (titleMatch || itemNoteMatch || matchedOptions.length > 0) {
+          matchedItems.push({
+            item,
+            matchedOption: (!titleMatch && matchedOptions.length === 1) ? matchedOptions[0] : null
+          });
+        }
+
+        const optMap = new Map((item.options || []).map(o => [o.id, o]));
+        const dateKeys = new Set([
+          ...Object.keys(item.records || {}),
+          ...Object.keys(item.notes || {})
+        ]);
+
+        dateKeys.forEach(dateStr => {
+          const optId = item.records ? item.records[dateStr] : null;
+          const opt = optId ? optMap.get(optId) : null;
+          const noteText = (item.notes && item.notes[dateStr]) ? item.notes[dateStr] : '';
+          if (!opt && !noteText) return;
+
+          const optMatch = Boolean(opt && (opt.label || '').toLowerCase().includes(q));
+          const noteMatch = noteText.toLowerCase().includes(q);
+          if (titleMatch || itemNoteMatch || optMatch || noteMatch) {
+            if (!dayGroups[dateStr]) dayGroups[dateStr] = [];
+            dayGroups[dateStr].push({
+              itemId: item.id,
+              itemTitle: item.title,
+              opt,
+              noteText,
+              dateStr
+            });
+          }
+        });
+      });
+
+      if (matchedItemsEl) {
+        if (matchedItems.length > 0) {
+          matchedItemsEl.classList.remove('hidden');
+          matchedItemsEl.innerHTML = matchedItems.map(({ item, matchedOption }) => {
+            const hlArg = matchedOption ? `'${escapeInlineArg(matchedOption.id)}'` : 'null';
+            const optChip = matchedOption
+              ? `<span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background-color:${matchedOption.color};"></span><span class="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400">${escapeHTML(matchedOption.label)}</span>`
+              : '';
+            return `<button type="button" onclick="jumpToYearGridAnnual('${escapeInlineArg(item.id)}', ${hlArg})" class="px-2 py-1 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-700 text-[11px] font-bold text-neutral-800 dark:text-neutral-200 inline-flex items-center gap-1 hover:border-blue-400 dark:hover:border-blue-500 transition active:scale-95">
+              <i class="ph ph-squares-four text-xs text-blue-600 dark:text-blue-400 flex-shrink-0"></i>
+              <span>${escapeHTML(item.title)}</span>
+              ${optChip}
+            </button>`;
+          }).join('');
+        } else {
+          matchedItemsEl.classList.add('hidden');
+          matchedItemsEl.innerHTML = '';
+        }
+      }
+
+      const sortedDateKeys = Object.keys(dayGroups).sort((a, b) => b.localeCompare(a));
+      if (titleEl) titleEl.innerText = `「${query.trim()}」相關日子`;
+      if (badgeEl) badgeEl.innerText = `${sortedDateKeys.length} 天`;
+
+      if (sortedDateKeys.length === 0) {
+        listEl.innerHTML = `<div class="py-4 text-center text-xs text-neutral-400">${matchedItems.length > 0 ? '符合的項目尚無相關日期紀錄' : '找不到相符的項目或紀錄'}</div>`;
+        return;
+      }
+
+      const MAX_DAYS_DISPLAY = 60;
+      sortedDateKeys.slice(0, MAX_DAYS_DISPLAY).forEach(dateStr => {
+        const records = dayGroups[dateStr];
+        const dayCard = document.createElement('div');
+        dayCard.className = 'p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 space-y-1.5';
+
+        const recordsHTML = records.map(rec => {
+          const pillHTML = rec.opt
+            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap flex-shrink-0" style="background-color:${rec.opt.color}; color:${getContrastTextColor(rec.opt.color)};">${escapeHTML(rec.opt.label)}</span>`
+            : `<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-400 whitespace-nowrap flex-shrink-0">未記錄</span>`;
+          return `
+            <div onclick="openYearGridDayModal('${escapeInlineArg(rec.itemId)}', '${escapeInlineArg(rec.dateStr)}')" class="pt-1.5 first:pt-0 border-t first:border-t-0 border-neutral-100 dark:border-neutral-800/80 cursor-pointer hover:opacity-80 transition space-y-0.5">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-neutral-900 dark:text-neutral-100 truncate">${escapeHTML(rec.itemTitle)}</span>
+                ${pillHTML}
+              </div>
+              ${rec.noteText ? `<p class="text-[11px] text-neutral-500 dark:text-neutral-400 whitespace-pre-line break-words leading-snug">${linkifyText(rec.noteText)}</p>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        dayCard.innerHTML = `
+          <div class="flex items-center justify-between text-[11px] font-bold text-blue-600 dark:text-blue-400 pb-0.5">
+            <span class="font-mono">${escapeHTML(formatYearGridDateLabel(dateStr))}</span>
+            <span class="font-mono text-[10px] text-neutral-400">${records.length} 筆</span>
+          </div>
+          <div class="space-y-1.5">${recordsHTML}</div>
+        `;
+        listEl.appendChild(dayCard);
+      });
+
+      if (sortedDateKeys.length > MAX_DAYS_DISPLAY) {
+        const moreTip = document.createElement('div');
+        moreTip.className = 'text-center text-[11px] text-neutral-400 py-1';
+        moreTip.innerText = `僅顯示最近 ${MAX_DAYS_DISPLAY} 天（共 ${sortedDateKeys.length} 天）`;
+        listEl.appendChild(moreTip);
+      }
     }
 
     function renderYearGridView() {
@@ -6646,6 +7118,7 @@
       if (!gridSelectedDate) gridSelectedDate = todayStr;
       if (!gridAnnualWeekAnchor) gridAnnualWeekAnchor = todayStr;
       if (!gridAnnualItemId && yearGridItems.length > 0) gridAnnualItemId = yearGridItems[0].id;
+      renderYearGridSearchResults(document.getElementById('gridSearchInput')?.value || '');
       renderYearGridDailyView();
       renderYearGridAnnualView();
     }
@@ -6670,7 +7143,6 @@
         listEl.innerHTML = `<button type="button" onclick="openYearGridItemModal()" class="w-full py-10 px-4 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/40 text-center space-y-1 hover:border-neutral-300 dark:hover:border-neutral-700 transition">
           <div class="inline-flex p-2.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-400 mb-1"><i class="ph ph-squares-four text-xl"></i></div>
           <p class="text-xs font-medium text-neutral-500 dark:text-neutral-400">尚未建立任何格子項目</p>
-          <p class="text-[11px] text-neutral-400">例：有沒有哭（選項：有、沒有、有點想）</p>
         </button>`;
         return;
       }
@@ -6804,9 +7276,11 @@
         const eFmt = sameYear
           ? `${String(weekEndDate.getMonth() + 1).padStart(2, '0')}/${String(weekEndDate.getDate()).padStart(2, '0')}`
           : endStr.replace(/-/g, '/');
-        periodLabelText = `${sFmt} ~ ${eFmt}`;
+        const weekNum = getISOWeekNumber(weekStartDate);
+        const weekLabel = `W${String(weekNum).padStart(2, '0')}`;
+        periodLabelText = weekLabel;
         isCurrentPeriod = todayStr >= startStr && todayStr <= endStr;
-        legendTitle = isCurrentPeriod ? '本週累計' : `${sFmt}~${eFmt} 累計`;
+        legendTitle = isCurrentPeriod ? `本週累計 (${weekLabel})` : `${weekLabel} ${sFmt}~${eFmt} 累計`;
         if (prevPeriodBtn) { prevPeriodBtn.title = '前一週'; prevPeriodBtn.setAttribute('aria-label', '前一週'); }
         if (nextPeriodBtn) { nextPeriodBtn.title = '後一週'; nextPeriodBtn.setAttribute('aria-label', '後一週'); }
       }
@@ -6814,8 +7288,8 @@
       if (periodLabelBtn) {
         periodLabelBtn.innerText = periodLabelText;
         periodLabelBtn.className = !isCurrentPeriod
-          ? 'flex-1 text-center text-xs font-mono font-bold text-blue-600 dark:text-blue-400 transition'
-          : 'flex-1 text-center text-xs font-mono font-bold text-neutral-900 dark:text-neutral-100 hover:text-blue-600 dark:hover:text-blue-400 transition';
+          ? 'flex-1 min-w-0 truncate text-center text-xs font-mono font-bold text-blue-600 dark:text-blue-400 transition'
+          : 'flex-1 min-w-0 truncate text-center text-xs font-mono font-bold text-neutral-900 dark:text-neutral-100 hover:text-blue-600 dark:hover:text-blue-400 transition';
       }
       if (!matrixEl || !legendEl) return;
 
@@ -6915,7 +7389,6 @@
             >
               ${noteDot}
               <span class="text-xs font-mono font-bold leading-none">${day}</span>
-              ${opt ? `<span class="text-[8px] font-semibold leading-tight mt-0.5 truncate max-w-full opacity-90">${escapeHTML(opt.label)}</span>` : ''}
             </button>
           `;
         }
@@ -7067,7 +7540,6 @@
       if (!listEl) return;
       listEl.innerHTML = '';
       if (ygModalState.options.length === 0) {
-        listEl.innerHTML = '<p class="text-[11px] text-neutral-400 text-center py-2">尚無選項，加入時會自動套用顏色</p>';
         return;
       }
       const allSwatches = [
@@ -7153,6 +7625,22 @@
       });
     }
 
+    function countActivityRecordsOnDate(ymdStr) {
+      const target = parseLocalYMD(ymdStr);
+      if (!target) return 0;
+      const ty = target.getFullYear();
+      const tm = target.getMonth();
+      const td = target.getDate();
+      let count = 0;
+      activities.forEach(act => {
+        (act.history || []).forEach(h => {
+          const d = new Date(h.timestamp);
+          if (d.getFullYear() === ty && d.getMonth() === tm && d.getDate() === td) count++;
+        });
+      });
+      return count;
+    }
+
     function openYearGridDayModal(itemId, dateStr) {
       const item = yearGridItems.find(i => i.id === itemId);
       if (!item) return;
@@ -7172,10 +7660,23 @@
       const noteInput = document.getElementById('ygDayModalNoteInput');
       if (noteInput) {
         noteInput.value = (item.notes && item.notes[dateStr]) || '';
-        autoResizeTextarea(noteInput);
+        noteInput.style.height = 'auto';
+      }
+      const historyBtn = document.getElementById('ygDayModalHistoryBtn');
+      const historyLabel = document.getElementById('ygDayModalHistoryBtnLabel');
+      const actCount = countActivityRecordsOnDate(dateStr);
+      if (historyBtn && historyLabel) {
+        if (actCount > 0) {
+          historyLabel.innerText = `查看當日歷史明細 (${actCount} 筆)`;
+          historyBtn.className = 'w-full py-2 px-3 rounded-xl border border-blue-200/80 dark:border-blue-900/60 bg-blue-50/70 hover:bg-blue-100/80 dark:bg-blue-950/30 dark:hover:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98]';
+        } else {
+          historyLabel.innerText = '當日無歷史明細紀錄';
+          historyBtn.className = 'w-full py-2 px-3 rounded-xl border border-neutral-200/80 dark:border-neutral-700/80 bg-neutral-50 dark:bg-neutral-800/50 text-neutral-400 dark:text-neutral-500 text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-[0.98]';
+        }
       }
       renderYearGridDayModalOptions();
       document.getElementById('yearGridDayModal')?.classList.remove('hidden');
+      if (noteInput) autoResizeTextarea(noteInput);
     }
 
     function closeYearGridDayModal() {
@@ -7233,6 +7734,31 @@
       closeYearGridDayModal();
       if (targetDate) gridSelectedDate = targetDate;
       switchGridSubTab('daily');
+    }
+
+    async function jumpToHistoryFromDayModal() {
+      await persistDayModalNote();
+      const targetDate = ygDayModalState.dateStr;
+      if (!targetDate) return;
+      const dateKey = targetDate.replace(/-/g, '/');
+      if (countActivityRecordsOnDate(targetDate) === 0) {
+        showToast(`${dateKey} 尚無歷史明細紀錄`, 'ph-magnifying-glass');
+        return;
+      }
+      closeYearGridDayModal();
+      historyLogEnsureDateKey = dateKey;
+      if (!isHistoryLogExpanded) {
+        isHistoryLogExpanded = true;
+        document.getElementById('reportHistoryLogContainer')?.classList.remove('hidden');
+        const caret = document.getElementById('historyLogCaret');
+        if (caret) caret.className = 'ph ph-caret-up text-neutral-400 transition-transform duration-200 text-sm';
+      }
+      const picker = document.getElementById('historyJumpDatePicker');
+      if (picker) picker.value = targetDate;
+      switchView('report');
+      setTimeout(() => {
+        jumpToHistoryDate(targetDate);
+      }, 120);
     }
 
     // =========================================================================
@@ -7392,6 +7918,7 @@
         gridAnnualHighlightOptId = null;
         expandedItemId = null;
         focusedHeatmapActivityId = null;
+        historyLogEnsureDateKey = null;
         await Promise.all([saveData(), saveCategories(), saveCategoryConfigs(), saveCustomColors(), saveDDays(), saveGoals(), saveYearGrid()]);
         refreshAll();
         showToast('已清空 IndexedDB 資料庫並重置', 'ph-trash');
@@ -7455,6 +7982,8 @@
       document.getElementById('clearSearchBtn')?.addEventListener('click', () => { const i = document.getElementById('homeSearchInput'); if (i) { i.value = ''; renderHomeView(''); i.focus(); } });
       document.getElementById('clearDictSearchBtn')?.addEventListener('click', () => { const i = document.getElementById('dictSearchInput'); if (i) { i.value = ''; renderDictionaryView(''); i.focus(); } });
       document.getElementById('clearReportSearchBtn')?.addEventListener('click', () => { const i = document.getElementById('reportSearchInput'); if (i) { i.value = ''; renderReportSearchResults(''); i.focus(); } });
+      document.getElementById('clearGridSearchBtn')?.addEventListener('click', () => { const i = document.getElementById('gridSearchInput'); if (i) { i.value = ''; renderYearGridSearchResults(''); i.focus(); } });
+      document.getElementById('clearPlanSearchBtn')?.addEventListener('click', () => { const i = document.getElementById('planSearchInput'); if (i) { i.value = ''; renderPlanSearchResults(''); i.focus(); } });
 
       document.getElementById('homeSearchInput')?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.isComposing) {
@@ -7469,6 +7998,8 @@
       document.getElementById('homeSearchInput')?.addEventListener('input', (e) => renderHomeView(e.target.value));
       document.getElementById('dictSearchInput')?.addEventListener('input', (e) => renderDictionaryView(e.target.value));
       document.getElementById('reportSearchInput')?.addEventListener('input', (e) => renderReportSearchResults(e.target.value));
+      document.getElementById('gridSearchInput')?.addEventListener('input', (e) => renderYearGridSearchResults(e.target.value));
+      document.getElementById('planSearchInput')?.addEventListener('input', (e) => renderPlanSearchResults(e.target.value));
 
       const backupModal = document.getElementById('backupModal');
       document.getElementById('backupModalBtn')?.addEventListener('click', () => { updateStorageUsageUI(); backupModal?.classList.remove('hidden'); });
