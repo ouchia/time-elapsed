@@ -240,7 +240,7 @@
             <input
               type="search"
               id="planSearchInput"
-              placeholder="搜尋特別日子、新希望或計畫目標..."
+              placeholder="搜尋特別日子、新希望、計畫目標或分組..."
               class="w-full bg-neutral-100 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs pl-8 pr-8 py-2 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-700 focus:outline-none transition"
             />
             <button type="button" id="clearPlanSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600" aria-label="清除搜尋">
@@ -862,10 +862,22 @@
             <label class="text-[11px] text-neutral-400 font-medium block">目標名稱</label>
             <input type="text" id="goalTitleInput" placeholder="例：三個月減脂計畫、下半年閱讀挑戰..." class="w-full bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-xs px-3 py-2 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-600 focus:outline-none" />
           </div>
+          <div class="space-y-1">
+            <label class="text-[11px] text-neutral-400 font-medium block">所屬分組 (選填，留空則歸入「未分組」)</label>
+            <input
+              type="text"
+              id="goalGroupInput"
+              list="goalExistingGroupsDatalist"
+              placeholder="例：健康運動、學習成長、生活整理..."
+              class="w-full bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-xs px-3 py-2 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-600 focus:outline-none"
+            />
+            <datalist id="goalExistingGroupsDatalist"></datalist>
+            <div id="goalGroupQuickChips" class="flex flex-wrap gap-1 pt-0.5"></div>
+          </div>
           <div id="goalCustomRangeSection" class="space-y-2 p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200/80 dark:border-neutral-700/80">
             <div class="flex items-center justify-between">
               <label class="text-[11px] text-neutral-500 dark:text-neutral-300 font-semibold">進行時間區間</label>
-              <span class="text-[10px] text-neutral-400">可留空表示不限</span>
+              <span class="text-[10px] text-neutral-400">選填，預設空白</span>
             </div>
             <div class="grid grid-cols-2 gap-1.5 text-[11px]">
               <div>
@@ -1440,6 +1452,7 @@
     const FONT_SIZE_KEY = 'timeelapsed_font_large_pref';
     const YG_COLLAPSED_GROUPS_KEY = 'timeelapsed_yg_collapsed_groups';
     const YG_GROUP_ORDER_KEY = 'timeelapsed_yg_group_order';
+    const GOAL_COLLAPSED_GROUPS_KEY = 'timeelapsed_goal_collapsed_groups';
 
     const VIEW_ORDER = ['home', 'plan', 'dictionary', 'report', 'grid'];
 
@@ -1481,6 +1494,7 @@
 
     const DEFAULT_CATEGORIES = ['保健食品', '大掃除', '身體健康', '居家生活'];
     const YG_UNGROUPED_KEY = '未分組';
+    const GOAL_UNGROUPED_KEY = '未分組';
 
     let activities = [];
     let categories = [];
@@ -1497,6 +1511,7 @@
     let planSelectedYear = new Date().getFullYear();
     let planSubTab = 'annual';
     let planShortScopeFilter = 'ALL';
+    let goalCollapsedGroups = new Set();
     let gridSubTab = 'daily';
     let gridSelectedDate = '';
     let gridAnnualMode = 'year';
@@ -1640,6 +1655,7 @@
         id: item.id || ('goal-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
         type,
         title: typeof item.title === 'string' && item.title.trim() ? item.title.trim() : '未命名目標',
+        group: typeof item.group === 'string' ? item.group.trim() : '',
         year: Number(item.year) || new Date().getFullYear(),
         startDate: typeof item.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.startDate) ? item.startDate : '',
         endDate: typeof item.endDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.endDate) ? item.endDate : '',
@@ -1891,6 +1907,45 @@
           ? 'w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 transition flex items-center justify-center font-black text-xs tracking-tighter'
           : 'w-9 h-9 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-900 transition text-neutral-600 dark:text-neutral-400 flex items-center justify-center font-bold text-xs tracking-tighter';
       }
+    }
+
+    // --- GOAL COLLAPSED GROUPS (計畫目標分組收合) ---
+    function loadGoalCollapsedGroups() {
+      try {
+        const raw = localStorage.getItem(GOAL_COLLAPSED_GROUPS_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) goalCollapsedGroups = new Set(arr.filter(x => typeof x === 'string'));
+        }
+      } catch (e) {}
+    }
+
+    function saveGoalCollapsedGroups() {
+      try {
+        localStorage.setItem(GOAL_COLLAPSED_GROUPS_KEY, JSON.stringify(Array.from(goalCollapsedGroups)));
+      } catch (e) {}
+    }
+
+    function toggleGoalGroupCollapse(groupKey) {
+      if (goalCollapsedGroups.has(groupKey)) goalCollapsedGroups.delete(groupKey);
+      else goalCollapsedGroups.add(groupKey);
+      saveGoalCollapsedGroups();
+      renderPlanView();
+    }
+
+    function getGoalGroupKey(goal) {
+      const g = (goal && typeof goal.group === 'string') ? goal.group.trim() : '';
+      return g || GOAL_UNGROUPED_KEY;
+    }
+
+    function getExistingGoalGroups(includeArchived = false) {
+      const seen = new Set();
+      const list = [];
+      goals.filter(g => g.type === 'short' && (includeArchived || !g.isArchived)).forEach(g => {
+        const grp = (g.group || '').trim();
+        if (grp && !seen.has(grp)) { seen.add(grp); list.push(grp); }
+      });
+      return list;
     }
 
     // --- YEAR GRID COLLAPSED GROUPS ---
@@ -2403,7 +2458,12 @@
       const container = document.getElementById('planShortScopeTabs');
       if (!container) return;
       container.innerHTML = '';
-      PLAN_SCOPE_OPTIONS.forEach(opt => {
+      const activeShortGoals = goals.filter(g => g.type === 'short' && !g.isArchived);
+      const groupTabs = getExistingGoalGroups(false).map(g => ({ id: `GROUP:${g}`, label: g }));
+      const allTabs = [...PLAN_SCOPE_OPTIONS, ...groupTabs];
+      if (!allTabs.some(t => t.id === planShortScopeFilter)) planShortScopeFilter = 'ALL';
+
+      allTabs.forEach(opt => {
         const isActive = planShortScopeFilter === opt.id;
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -2526,7 +2586,7 @@
       if (!title) { showToast('請先輸入新希望內容', 'ph-warning'); input?.focus(); return; }
       const existing = getSortedYearWishes(planSelectedYear, false);
       const nextSort = existing.length > 0 ? Math.max(...existing.map(w => w.sortOrder || 0)) + 1 : 0;
-      goals.push({ id: 'goal-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), type: 'annual', title, year: planSelectedYear, startDate: '', endDate: '', targetCount: 1, countUnit: '次', countMode: 'logs', activityIds: [], activityTargets: [], ddayId: null, color: '', note: '', completionStatus: 'none', isCompleted: false, completedDate: '', isArchived: false, sortOrder: nextSort, createdAt: Date.now() });
+      goals.push({ id: 'goal-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), type: 'annual', title, group: '', year: planSelectedYear, startDate: '', endDate: '', targetCount: 1, countUnit: '次', countMode: 'logs', activityIds: [], activityTargets: [], ddayId: null, color: '', note: '', completionStatus: 'none', isCompleted: false, completedDate: '', isArchived: false, sortOrder: nextSort, createdAt: Date.now() });
       await saveGoals();
       if (input) { input.value = ''; input.focus(); }
       renderPlanView(); showToast(`已新增 ${planSelectedYear} 新希望`);
@@ -2673,7 +2733,7 @@
       let elapsedPct = null;
       if (sDate && eDate && end > start) elapsedPct = Math.min(100, Math.max(0, Math.round(((now.getTime() - start) / (end - start)) * 100)));
       const sLabel = goal.startDate ? goal.startDate.replace(/-/g, '/') : ''; const eLabel = goal.endDate ? goal.endDate.replace(/-/g, '/') : '';
-      let label = '不限區間'; if (sLabel && eLabel) label = `${sLabel}~${eLabel}`; else if (sLabel) label = `${sLabel} 起`; else if (eLabel) label = `至 ${eLabel}`;
+      let label = ''; if (sLabel && eLabel) label = `${sLabel}~${eLabel}`; else if (sLabel) label = `${sLabel} 起`; else if (eLabel) label = `至 ${eLabel}`;
       return { start, end, elapsedPct, label };
     }
 
@@ -2754,9 +2814,12 @@
       const progress = computeGoalProgress(goal);
       const linkedDDay = goal.ddayId ? ddays.find(d => d.id === goal.ddayId) : null;
       const customColor = goal.color || '';
+      const groupName = (goal.group || '').trim();
       const card = document.createElement('div'); card.id = `plan-goal-card-${goal.id}`;
       card.className = 'p-3 rounded-2xl bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200/80 dark:border-neutral-800 space-y-2 transition-all duration-200';
-      const rangeTag = `<span class="text-[10px] font-mono leading-none px-1.5 py-[2px] rounded bg-neutral-200/70 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 font-semibold whitespace-nowrap">${escapeHTML(progress.windowInfo.label)}</span>`;
+      const colorDot = customColor ? `<span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color:${customColor};"></span>` : '';
+      const groupTag = groupName ? `<span class="text-[10px] leading-none px-1.5 py-[2px] rounded bg-neutral-200/70 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 font-semibold whitespace-nowrap">${escapeHTML(groupName)}</span>` : '';
+      const rangeTag = progress.windowInfo.label ? `<span class="text-[10px] font-mono leading-none px-1.5 py-[2px] rounded bg-neutral-200/70 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 font-semibold whitespace-nowrap">${escapeHTML(progress.windowInfo.label)}</span>` : '';
       const achievedTag = progress.isAchieved ? `<span class="text-[10px] leading-none px-1.5 py-[2px] rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold whitespace-nowrap">達成</span>` : '';
       let ddayTag = '';
       if (linkedDDay) {
@@ -2794,7 +2857,7 @@
         bodyHTML = `<div class="space-y-1.5"><div class="flex items-center justify-between text-[11px] font-mono"><span class="font-bold text-neutral-800 dark:text-neutral-200">${overallSummaryLabel}</span><span class="font-bold ${progress.isAchieved ? 'text-emerald-600 dark:text-emerald-400' : 'text-neutral-500 dark:text-neutral-400'}">${progress.percent}%</span></div><div class="relative w-full h-2 rounded-full bg-neutral-200/90 dark:bg-neutral-800 overflow-hidden"><div class="h-full rounded-full transition-all duration-300 ${barFillCls}" style="width: ${progress.percent}%; ${barFillStyle}"></div>${elapsedMarkerHTML}</div>${elapsedLegendHTML}<div class="space-y-1.5 pt-1">${linkedRowsHTML}</div></div>`;
       }
 
-      card.innerHTML = `<div class="flex items-start justify-between gap-2"><div class="flex items-center gap-1.5 flex-wrap min-w-0 flex-1 min-h-[18px]"><span class="font-bold text-xs text-neutral-900 dark:text-neutral-100 break-words leading-[18px]">${escapeHTML(goal.title)}</span>${rangeTag}${achievedTag}${ddayTag}</div><div class="flex items-center gap-1 flex-shrink-0 h-[18px]"><button type="button" onclick="openGoalModal('${goal.id}')" class="w-[18px] h-[18px] rounded-md bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-600 dark:text-neutral-300 transition active:scale-90 flex items-center justify-center leading-none"><i class="ph ph-pencil-simple text-xs leading-none"></i></button><button type="button" onclick="toggleArchiveGoal('${goal.id}')" class="w-[18px] h-[18px] rounded-md bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-600 dark:text-neutral-300 transition active:scale-90 flex items-center justify-center leading-none"><i class="ph ${goal.isArchived ? 'ph-arrow-counter-clockwise' : 'ph-archive-box'} text-xs leading-none"></i></button><button type="button" onclick="requestDeleteGoal('${goal.id}')" class="w-[18px] h-[18px] rounded-md bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-500 hover:text-red-500 transition active:scale-90 flex items-center justify-center leading-none"><i class="ph ph-trash text-xs leading-none"></i></button></div></div>${bodyHTML}${goal.note ? `<p class="text-[11px] text-neutral-400 dark:text-neutral-500 whitespace-pre-line break-words leading-snug pt-0.5">${linkifyText(goal.note)}</p>` : ''}`;
+      card.innerHTML = `<div class="flex items-start justify-between gap-2"><div class="flex items-center gap-1.5 flex-wrap min-w-0 flex-1 min-h-[18px]">${colorDot}<span class="font-bold text-xs text-neutral-900 dark:text-neutral-100 break-words leading-[18px]">${escapeHTML(goal.title)}</span>${groupTag}${rangeTag}${achievedTag}${ddayTag}</div><div class="flex items-center gap-1 flex-shrink-0 h-[18px]"><button type="button" onclick="openGoalModal('${goal.id}')" class="w-[18px] h-[18px] rounded-md bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-600 dark:text-neutral-300 transition active:scale-90 flex items-center justify-center leading-none"><i class="ph ph-pencil-simple text-xs leading-none"></i></button><button type="button" onclick="toggleArchiveGoal('${goal.id}')" class="w-[18px] h-[18px] rounded-md bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-600 dark:text-neutral-300 transition active:scale-90 flex items-center justify-center leading-none"><i class="ph ${goal.isArchived ? 'ph-arrow-counter-clockwise' : 'ph-archive-box'} text-xs leading-none"></i></button><button type="button" onclick="requestDeleteGoal('${goal.id}')" class="w-[18px] h-[18px] rounded-md bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-500 hover:text-red-500 transition active:scale-90 flex items-center justify-center leading-none"><i class="ph ph-trash text-xs leading-none"></i></button></div></div>${bodyHTML}${goal.note ? `<p class="text-[11px] text-neutral-400 dark:text-neutral-500 whitespace-pre-line break-words leading-snug pt-0.5">${linkifyText(goal.note)}</p>` : ''}`;
       return card;
     }
 
@@ -2830,7 +2893,7 @@
       const matchedShortGoals = goals.filter(g => g.type === 'short').filter(goal => {
         const linkedDDay = goal.ddayId ? ddays.find(d => d.id === goal.ddayId) : null;
         const actMatch = getNormalizedActivityTargets(goal).some(t => { const act = activities.find(a => a.id === t.activityId); return act && ((act.name || '').toLowerCase().includes(q) || (act.categories || []).some(c => c.toLowerCase().includes(q))); });
-        return (goal.title || '').toLowerCase().includes(q) || (goal.note || '').toLowerCase().includes(q) || (goal.startDate || '').includes(q) || (goal.endDate || '').includes(q) || Boolean(linkedDDay && (linkedDDay.title || '').toLowerCase().includes(q)) || actMatch;
+        return (goal.title || '').toLowerCase().includes(q) || (goal.group || '').toLowerCase().includes(q) || (goal.note || '').toLowerCase().includes(q) || (goal.startDate || '').includes(q) || (goal.endDate || '').includes(q) || Boolean(linkedDDay && (linkedDDay.title || '').toLowerCase().includes(q)) || actMatch;
       });
 
       const totalCount = matchedDDays.length + matchedWishes.length + matchedShortGoals.length;
@@ -2856,7 +2919,7 @@
         matchedWishes.forEach(wish => {
           const card = document.createElement('button'); card.type = 'button'; card.onclick = () => openWishModal(wish.id);
           card.className = 'w-full p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 text-left';
-          card.innerHTML = `<div class="flex items-center justify-between gap-2 text-xs"><span class="font-bold text-neutral-900 dark:text-neutral-100 truncate">${escapeHTML(wish.title)}</span><span class="text-[10px] font-mono text-neutral-400">${wish.year} 年</span></div>`;
+          card.innerHTML = `<div class="flex items-center justify-between gap-2 text-xs"><span class="font-bold text-neutral-900 dark:text-neutral-100 truncate">${escapeHTML(wish.title)}</span><span class="text-[10px] font-mono text-neutral-400 flex-shrink-0">${wish.year} 年</span></div>`;
           group.appendChild(card);
         });
         listEl.appendChild(group);
@@ -2867,7 +2930,8 @@
         matchedShortGoals.forEach(goal => {
           const card = document.createElement('button'); card.type = 'button'; card.onclick = () => jumpToPlanGoal(goal.id, Boolean(goal.isArchived));
           card.className = 'w-full p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 text-left';
-          card.innerHTML = `<div class="flex items-center justify-between gap-2 text-xs"><span class="font-bold text-neutral-900 dark:text-neutral-100 truncate">${escapeHTML(goal.title)}</span><span class="text-[10px] font-mono text-neutral-400">${computeGoalProgress(goal).percent}%</span></div>`;
+          const grpBadge = (goal.group || '').trim() ? `<span class="text-[9px] px-1.5 py-0.2 rounded bg-neutral-200/70 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 font-semibold flex-shrink-0">${escapeHTML(goal.group.trim())}</span>` : '';
+          card.innerHTML = `<div class="flex items-center justify-between gap-2 text-xs"><div class="flex items-center gap-1.5 min-w-0">${goal.color ? `<span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background-color:${goal.color}"></span>` : ''}<span class="font-bold text-neutral-900 dark:text-neutral-100 truncate">${escapeHTML(goal.title)}</span>${grpBadge}</div><span class="text-[10px] font-mono text-neutral-400 flex-shrink-0">${computeGoalProgress(goal).percent}%</span></div>`;
           group.appendChild(card);
         });
         listEl.appendChild(group);
@@ -2951,9 +3015,65 @@
       const shortList = document.getElementById('planShortList');
       if (shortList) {
         shortList.innerHTML = '';
-        let filteredShort = planShortScopeFilter === 'DONE' ? activeShortGoals.filter(g => computeGoalProgress(g).isAchieved) : [...activeShortGoals];
-        if (filteredShort.length === 0) shortList.innerHTML = `<div class="py-10 px-4 text-center space-y-1 rounded-2xl bg-neutral-50/70 dark:bg-neutral-900/40 border border-dashed border-neutral-200 dark:border-neutral-800"><p class="text-xs font-medium text-neutral-500 dark:text-neutral-400">${planShortScopeFilter === 'DONE' ? '尚無已完成的計畫目標' : '尚無進行中的計畫目標'}</p></div>`;
-        else filteredShort.forEach(g => shortList.appendChild(createShortGoalCard(g)));
+        let filteredShort = [...activeShortGoals];
+        if (planShortScopeFilter === 'DONE') {
+          filteredShort = activeShortGoals.filter(g => computeGoalProgress(g).isAchieved);
+        } else if (planShortScopeFilter.startsWith('GROUP:')) {
+          const targetGroup = planShortScopeFilter.slice(6);
+          filteredShort = activeShortGoals.filter(g => (g.group || '').trim() === targetGroup);
+        }
+
+        if (filteredShort.length === 0) {
+          shortList.innerHTML = `<div class="py-10 px-4 text-center space-y-1 rounded-2xl bg-neutral-50/70 dark:bg-neutral-900/40 border border-dashed border-neutral-200 dark:border-neutral-800"><p class="text-xs font-medium text-neutral-500 dark:text-neutral-400">${planShortScopeFilter === 'DONE' ? '尚無已完成的計畫目標' : '尚無進行中的計畫目標'}</p></div>`;
+        } else if (planShortScopeFilter.startsWith('GROUP:')) {
+          filteredShort.forEach(g => shortList.appendChild(createShortGoalCard(g)));
+        } else {
+          // 依分組彙整（若完全沒有任何項目設定分組，直接條列；若有分組則顯示可收合分組標頭）
+          const hasAnyGroup = filteredShort.some(g => (g.group || '').trim() !== '');
+          if (!hasAnyGroup) {
+            filteredShort.forEach(g => shortList.appendChild(createShortGoalCard(g)));
+          } else {
+            const groupMap = new Map();
+            const groupKeys = [];
+            filteredShort.forEach(g => {
+              const key = getGoalGroupKey(g);
+              if (!groupMap.has(key)) { groupMap.set(key, []); groupKeys.push(key); }
+              groupMap.get(key).push(g);
+            });
+            const orderedKeys = [
+              ...groupKeys.filter(k => k !== GOAL_UNGROUPED_KEY),
+              ...(groupKeys.includes(GOAL_UNGROUPED_KEY) ? [GOAL_UNGROUPED_KEY] : [])
+            ];
+
+            orderedKeys.forEach(groupKey => {
+              const items = groupMap.get(groupKey) || [];
+              const isCollapsed = goalCollapsedGroups.has(groupKey);
+              const doneInGroup = items.filter(g => computeGoalProgress(g).isAchieved).length;
+
+              const sectionEl = document.createElement('div');
+              sectionEl.className = 'space-y-2';
+
+              const headerEl = document.createElement('div');
+              headerEl.onclick = () => toggleGoalGroupCollapse(groupKey);
+              headerEl.className = 'w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-neutral-100/80 dark:bg-neutral-900 hover:bg-neutral-200/70 dark:hover:bg-neutral-800/80 transition text-xs select-none cursor-pointer';
+              headerEl.innerHTML = `
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                  <i class="ph ph-caret-${isCollapsed ? 'right' : 'down'} text-neutral-500 text-xs flex-shrink-0"></i>
+                  <span class="font-bold text-neutral-800 dark:text-neutral-200 truncate">${escapeHTML(groupKey)}</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.2 rounded-full ${doneInGroup === items.length && items.length > 0 ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'bg-neutral-200/80 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400'} font-bold flex-shrink-0">${doneInGroup}/${items.length}</span>
+                </div>
+                <span class="text-[10px] text-neutral-400 flex-shrink-0">${isCollapsed ? '展開' : '收合'}</span>
+              `;
+              sectionEl.appendChild(headerEl);
+
+              const itemsWrap = document.createElement('div');
+              itemsWrap.className = `space-y-2.5 ${isCollapsed ? 'hidden' : ''}`;
+              items.forEach(g => itemsWrap.appendChild(createShortGoalCard(g)));
+              sectionEl.appendChild(itemsWrap);
+              shortList.appendChild(sectionEl);
+            });
+          }
+        }
       }
 
       const archivedList = document.getElementById('planArchivedList');
@@ -3035,9 +3155,18 @@
       goalModalState = { id: existing ? existing.id : null, ddayId: existing ? (existing.ddayId || null) : null, color: existing ? (existing.color || '') : '', activityTargets: existing ? getNormalizedActivityTargets(existing).map(t => ({ ...t })) : [] };
       document.getElementById('goalModalTitle').innerText = existing ? '編輯計畫目標' : '新增計畫目標';
       document.getElementById('goalTitleInput').value = existing ? existing.title : '';
-      const todayStr = getLocalDateYMD(new Date()); const plus30 = new Date(); plus30.setDate(plus30.getDate() + 30);
-      document.getElementById('goalStartDateInput').value = existing ? (existing.startDate || '') : todayStr;
-      document.getElementById('goalEndDateInput').value = existing ? (existing.endDate || '') : getLocalDateYMD(plus30);
+      document.getElementById('goalGroupInput').value = existing ? (existing.group || '') : '';
+      // 更新既有分組的 datalist 與快速選取標籤
+      const existingGroups = getExistingGoalGroups(true);
+      const datalist = document.getElementById('goalExistingGroupsDatalist');
+      if (datalist) datalist.innerHTML = existingGroups.map(g => `<option value="${escapeHTML(g)}"></option>`).join('');
+      const chips = document.getElementById('goalGroupQuickChips');
+      if (chips) {
+        chips.innerHTML = existingGroups.map(g => `<button type="button" onclick="document.getElementById('goalGroupInput').value='${escapeInlineArg(g)}'" class="text-[10px] px-2 py-0.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-600 dark:text-neutral-300 transition">${escapeHTML(g)}</button>`).join('');
+      }
+      // 預設時間區間空白
+      document.getElementById('goalStartDateInput').value = existing ? (existing.startDate || '') : '';
+      document.getElementById('goalEndDateInput').value = existing ? (existing.endDate || '') : '';
       const noteInput = document.getElementById('goalNoteInput'); noteInput.value = existing ? (existing.note || '') : ''; noteInput.style.height = 'auto';
       renderGoalModalDDaySelect(); updateGoalFillDDayBtn(); renderGoalModalColorSwatches(); renderGoalModalActivityChips(); renderGoalModalLinkedTargets();
       document.getElementById('goalModal')?.classList.remove('hidden'); autoResizeTextarea(noteInput);
@@ -3047,6 +3176,7 @@
     async function submitGoalModal() {
       const titleInput = document.getElementById('goalTitleInput');
       const title = titleInput ? titleInput.value.trim() : ''; if (!title) { showToast('請輸入目標名稱', 'ph-warning'); titleInput?.focus(); return; }
+      const group = (document.getElementById('goalGroupInput')?.value || '').trim();
       const startDate = document.getElementById('goalStartDateInput')?.value || ''; const endDate = document.getElementById('goalEndDateInput')?.value || '';
       if (startDate && endDate && startDate > endDate) { showToast('開始日期不能晚於結束日期', 'ph-warning'); return; }
       const cleanedTargets = goalModalState.activityTargets.filter(t => t && t.activityId).map(t => ({ activityId: t.activityId, targetCount: Math.max(1, parseInt(t.targetCount, 10) || 1), countUnit: (t.countUnit || '').trim() || (t.countMode === 'days' ? '天' : '次'), countMode: t.countMode === 'days' ? 'days' : 'logs' }));
@@ -3054,10 +3184,10 @@
       const note = (document.getElementById('goalNoteInput')?.value || '').trim();
       if (goalModalState.id) {
         const existing = goals.find(g => g.id === goalModalState.id);
-        if (existing) { existing.title = title; existing.startDate = startDate; existing.endDate = endDate; existing.activityTargets = cleanedTargets; existing.activityIds = cleanedTargets.map(t => t.activityId); existing.targetCount = first ? first.targetCount : 1; existing.countUnit = first ? first.countUnit : '次'; existing.countMode = first ? first.countMode : 'logs'; existing.ddayId = goalModalState.ddayId || null; existing.color = goalModalState.color || ''; existing.note = note; }
+        if (existing) { existing.title = title; existing.group = group; existing.startDate = startDate; existing.endDate = endDate; existing.activityTargets = cleanedTargets; existing.activityIds = cleanedTargets.map(t => t.activityId); existing.targetCount = first ? first.targetCount : 1; existing.countUnit = first ? first.countUnit : '次'; existing.countMode = first ? first.countMode : 'logs'; existing.ddayId = goalModalState.ddayId || null; existing.color = goalModalState.color || ''; existing.note = note; }
         await saveGoals(); closeGoalModal(); renderPlanView(); renderHomeGoalsRow(); showToast(`已更新「${title}」`);
       } else {
-        goals.push({ id: 'goal-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), type: 'short', title, year: new Date().getFullYear(), startDate, endDate, targetCount: first ? first.targetCount : 1, countUnit: first ? first.countUnit : '次', countMode: first ? first.countMode : 'logs', activityIds: cleanedTargets.map(t => t.activityId), activityTargets: cleanedTargets, ddayId: goalModalState.ddayId || null, color: goalModalState.color || '', note, completionStatus: 'none', isCompleted: false, completedDate: '', isArchived: false, sortOrder: 0, createdAt: Date.now() });
+        goals.push({ id: 'goal-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), type: 'short', title, group, year: new Date().getFullYear(), startDate, endDate, targetCount: first ? first.targetCount : 1, countUnit: first ? first.countUnit : '次', countMode: first ? first.countMode : 'logs', activityIds: cleanedTargets.map(t => t.activityId), activityTargets: cleanedTargets, ddayId: goalModalState.ddayId || null, color: goalModalState.color || '', note, completionStatus: 'none', isCompleted: false, completedDate: '', isArchived: false, sortOrder: 0, createdAt: Date.now() });
         await saveGoals(); closeGoalModal(); renderPlanView(); renderHomeGoalsRow(); showToast(`已新增計畫目標「${title}」`);
       }
     }
@@ -4494,6 +4624,7 @@
     // =========================================================================
     async function initApp() {
       await loadData();
+      loadGoalCollapsedGroups();
       loadYGCollapsedGroups();
       loadYGGroupOrder();
 
