@@ -14,6 +14,7 @@ function switchDictSubTab(subTab) {
   document.getElementById('dictArchivedPanel')?.classList.toggle('hidden', subTab !== 'archived');
   document.getElementById('dictSearchBarContainer')?.classList.toggle('hidden', subTab === 'categories');
   renderDictionaryView(document.getElementById('dictSearchInput')?.value || '');
+  if (typeof saveNavState === 'function') saveNavState();
 }
 
 function toggleDictItemSubItemsExpand(activityId) {

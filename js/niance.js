@@ -75,6 +75,7 @@ function nianceRenderActiveTab() {
 }
 function nianceSwitchTab(n) {
   nianceCurrentTab = n;
+  if (n !== 1 && typeof nianceReviewMonthClicked !== 'undefined') nianceReviewMonthClicked = false;
   nianceUpdateHeaderYear();
   document.querySelectorAll('.niance-tab-content').forEach(el => el.classList.add('hidden'));
   document.getElementById(`niance-tab-${n}`)?.classList.remove('hidden');
@@ -83,13 +84,16 @@ function nianceSwitchTab(n) {
     b.className = `niance-tab-btn flex-1 py-1.5 rounded-lg text-center transition ${on ? 'bg-white dark:bg-white text-neutral-950 shadow-sm font-bold' : 'text-neutral-500 font-semibold'}`;
   });
   nianceRenderActiveTab();
+  if (typeof saveNavState === 'function') saveNavState();
+  if (typeof updateScrollToTopBtn === 'function') updateScrollToTopBtn();
 }
 function nianceToggleReviewInputPanel() { const p = document.getElementById('niance-rev-input-panel'), c = document.getElementById('niance-rev-collapse-caret'); if (!p) return; const h = p.classList.toggle('hidden'); if (c) c.className = `ph ph-caret-${h ? 'right' : 'down'} text-neutral-400 text-xs transition-transform`; }
 function nianceJumpToReviewMonth(m) {
   nianceSelectedReviewMonth = m;
+  if (typeof nianceReviewMonthClicked !== 'undefined') nianceReviewMonthClicked = true;
   nianceRenderReviewMonthNav();
   document.getElementById(`niance-review-month-${m}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  if (typeof updateScrollToTopBtn === 'function') setTimeout(updateScrollToTopBtn, 350);
+  if (typeof updateScrollToTopBtn === 'function') updateScrollToTopBtn();
 }
 function nianceRenderReviewMonthNav() {
   const nav = document.getElementById('niance-review-month-nav'); if (!nav) return;

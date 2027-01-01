@@ -124,7 +124,9 @@ function switchView(v) {
   else if (v === 'report') renderReportView();
   else if (v === 'grid') renderYearGridView();
   else if (v === 'niance') renderNianceView();
+  if (typeof nianceReviewMonthClicked !== 'undefined') nianceReviewMonthClicked = false;
   document.getElementById('mainContainer').scrollTop = 0;
+  if (typeof saveNavState === 'function') saveNavState();
   if (typeof updateScrollToTopBtn === 'function') updateScrollToTopBtn();
 }
 function initSwipeGestures() {

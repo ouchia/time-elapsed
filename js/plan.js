@@ -37,6 +37,7 @@ function switchPlanSubTab(subTab) {
   document.getElementById('planShortPanel')?.classList.toggle('hidden', planSubTab !== 'short');
   document.getElementById('planArchivedPanel')?.classList.toggle('hidden', planSubTab !== 'archived');
   renderPlanView();
+  if (typeof saveNavState === 'function') saveNavState();
 }
 
 function shiftPlanYear(delta) {
