@@ -73,7 +73,6 @@ function closeImagePreviewModal() { document.getElementById('imagePreviewModal')
 function closeYearGridDayModal() { document.getElementById('yearGridDayModal')?.classList.add('hidden'); }
 
 const NAV_STATE_KEY = 'time_elapsed_nav_state';
-let nianceReviewMonthClicked = false;
 
 function saveNavState() {
   try {
@@ -95,26 +94,10 @@ function loadNavState() {
   } catch (_) { return null; }
 }
 
-function updateScrollToTopBtn() {
-  const main = document.getElementById('mainContainer');
-  const btn = document.getElementById('scrollToTopBtn');
-  if (!main || !btn) return;
-  const scrollPos = Math.max(main.scrollTop || 0, window.scrollY || 0);
-  const forceShowNianceReview = (currentView === 'niance' && nianceCurrentTab === 1 && nianceReviewMonthClicked);
-  const show = scrollPos > 40 || forceShowNianceReview;
-  btn.classList.toggle('opacity-0', !show);
-  btn.classList.toggle('pointer-events-none', !show);
-  btn.classList.toggle('translate-y-2', !show);
-  btn.classList.toggle('opacity-100', show);
-  btn.classList.toggle('pointer-events-auto', show);
-  btn.classList.toggle('translate-y-0', show);
-}
 function scrollMainToTop() {
-  nianceReviewMonthClicked = false;
   const main = document.getElementById('mainContainer');
   if (main) main.scrollTo({ top: 0, behavior: 'smooth' });
   if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
-  updateScrollToTopBtn();
 }
 
 function setupModalBackdropAndEscHandlers() {
@@ -185,11 +168,7 @@ async function initApp() {
     if (!e.target.closest('#navDropdownMenu') && !e.target.closest('#navMenuBtn')) closeNavMenu();
     if (!e.target.closest('#completionStatusPopover') && !e.target.closest('[title="切換完成狀態"]')) closeCompletionStatusPopover();
   });
-  document.getElementById('mainContainer')?.addEventListener('scroll', () => {
-    closeCompletionStatusPopover();
-    updateScrollToTopBtn();
-  }, { passive: true });
-  window.addEventListener('scroll', updateScrollToTopBtn, { passive: true });
+  document.getElementById('mainContainer')?.addEventListener('scroll', () => closeCompletionStatusPopover(), { passive: true });
   window.addEventListener('resize', () => { if (currentView === 'plan') syncDDayGridMaxHeight(); });
   window.addEventListener('beforeunload', flushNianceSave);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNianceSave(); });
