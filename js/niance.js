@@ -89,6 +89,7 @@ function nianceJumpToReviewMonth(m) {
   nianceSelectedReviewMonth = m;
   nianceRenderReviewMonthNav();
   document.getElementById(`niance-review-month-${m}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (typeof updateScrollToTopBtn === 'function') setTimeout(updateScrollToTopBtn, 350);
 }
 function nianceRenderReviewMonthNav() {
   const nav = document.getElementById('niance-review-month-nav'); if (!nav) return;

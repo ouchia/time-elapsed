@@ -265,6 +265,59 @@ function composeFullRecordNote(activity, fields, valuesMap, selectedSubItemIds, 
   if (cleanExtra) parts.push(cleanExtra);
   return parts.join('\n');
 }
+function escapeRegExp(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+function isSameFieldValue(a, b) {
+  if (a === b) return true;
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    return String(a.amount ?? '') === String(b.amount ?? '') && String(a.currency ?? 'TWD') === String(b.currency ?? 'TWD');
+  }
+  return String(a ?? '') === String(b ?? '');
+}
+function syncCustomFieldsIntoNote(activity, fields, prevValuesMap, nextValuesMap, prevSubIds, nextSubIds, rawNote) {
+  const lines = String(rawNote || '').split('\n');
+  const prependLines = [];
+
+  (fields || []).forEach(field => {
+    const prevVal = prevValuesMap ? prevValuesMap[field.id] : '';
+    const nextVal = nextValuesMap ? nextValuesMap[field.id] : '';
+    const newLine = formatCustomFieldLines([field], nextValuesMap || {})[0] || '';
+    const lineRe = new RegExp(`^${escapeRegExp(field.name)}\\s*[:：]`);
+    const existingIdx = lines.findIndex(l => lineRe.test(l.trim()));
+
+    if (existingIdx >= 0) {
+      if (newLine) lines[existingIdx] = newLine;
+      else if (!isSameFieldValue(prevVal, nextVal)) lines.splice(existingIdx, 1);
+    } else if (newLine && !isSameFieldValue(prevVal, nextVal)) {
+      prependLines.push(newLine);
+    }
+  });
+
+  const prevIds = Array.isArray(prevSubIds) ? prevSubIds : [];
+  const nextIds = Array.isArray(nextSubIds) ? nextSubIds : [];
+  const subChanged = prevIds.length !== nextIds.length || prevIds.some((id, i) => id !== nextIds[i]);
+  if (subChanged && activity && Array.isArray(activity.subItems)) {
+    const prevSubLine = prevIds.map(id => activity.subItems.find(s => s.id === id)).filter(Boolean).map(s => s.content).join('、');
+    const nextSubLine = nextIds.map(id => activity.subItems.find(s => s.id === id)).filter(Boolean).map(s => s.content).join('、');
+    if (prevSubLine) {
+      const idx = lines.findIndex(l => l.trim() === prevSubLine);
+      if (idx >= 0) {
+        if (nextSubLine) lines[idx] = nextSubLine;
+        else lines.splice(idx, 1);
+      } else if (nextSubLine) {
+        prependLines.push(nextSubLine);
+      }
+    } else if (nextSubLine) {
+      prependLines.push(nextSubLine);
+    }
+  }
+
+  const merged = [...prependLines, ...lines].map(l => l.trimEnd());
+  while (merged.length && merged[0] === '') merged.shift();
+  while (merged.length && merged[merged.length - 1] === '') merged.pop();
+  return merged.join('\n');
+}
 function formatCustomFieldBadgesHTML(activity, record, extraClass = '') {
   if (!activity || !record || !record.customFieldValues) return '';
   const fields = getCategoryCustomFieldsForActivity(activity);

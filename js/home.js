@@ -464,7 +464,15 @@ async function saveEditedDateRecord(aid, rid, y, m, d) {
   if (nextImg && nextImg.startsWith('data:image/')) nextImg = await storeImageDataUrlAsBlob(nextImg);
   if (prevImg && prevImg !== nextImg && isImageRef(prevImg)) await idbDeleteImageBlob(prevImg);
   rec.timestamp = new Date(y, m, d, hh || 0, mm || 0, 0).getTime();
-  rec.note = nextNote;
+  rec.note = syncCustomFieldsIntoNote(
+    a,
+    dateModalEditDraft.categoryFields,
+    rec.customFieldValues || {},
+    dateModalEditDraft.fieldValues,
+    rec.selectedSubItemIds || [],
+    dateModalEditDraft.selectedSubItemIds,
+    nextNote
+  );
   rec.customFieldValues = { ...dateModalEditDraft.fieldValues };
   rec.selectedSubItemIds = [...dateModalEditDraft.selectedSubItemIds];
   rec.image = nextImg;
@@ -837,21 +845,47 @@ async function submitEditName() {
   } else if (editNameState.type === 'category') {
     const oldCatName = editNameState.id;
     if (oldCatName !== newName && categories.includes(newName)) { showToast('已存在相同名稱的分類', 'ph-warning'); return; }
+    const oldFields = Array.isArray(categoryConfigs[oldCatName]?.customFields) ? categoryConfigs[oldCatName].customFields : [];
+    const renamedFields = [];
+    editNameState.customFields.forEach(nf => {
+      const of = oldFields.find(x => x.id === nf.id);
+      if (of && of.name && nf.name && of.name !== nf.name) {
+        renamedFields.push({ oldName: of.name, newName: nf.name });
+      }
+    });
     const catIndex = categories.indexOf(oldCatName);
     if (catIndex >= 0) { categories[catIndex] = newName; await saveCategories(); }
     if (oldCatName !== newName) delete categoryConfigs[oldCatName];
     categoryConfigs[newName] = { customFields: editNameState.customFields.map(f => ({ ...f })) };
     await saveCategoryConfigs();
-    if (oldCatName !== newName) {
+    let updatedActivities = false;
+    if (oldCatName !== newName || renamedFields.length > 0) {
       activities.forEach(act => {
-        if (Array.isArray(act.categories)) {
+        const belongsToCat = Array.isArray(act.categories) && act.categories.includes(oldCatName);
+        if (belongsToCat && oldCatName !== newName) {
           const idx = act.categories.indexOf(oldCatName);
-          if (idx >= 0) act.categories[idx] = newName;
+          if (idx >= 0) { act.categories[idx] = newName; updatedActivities = true; }
+        }
+        if (belongsToCat && renamedFields.length > 0 && Array.isArray(act.history)) {
+          act.history.forEach(rec => {
+            if (!rec.note) return;
+            let nextNote = rec.note;
+            renamedFields.forEach(({ oldName, newName: nfName }) => {
+              const re = new RegExp(`(^|\\n)${escapeRegExp(oldName)}(\\s*[:：])`, 'g');
+              nextNote = nextNote.replace(re, `$1${nfName}$2`);
+            });
+            if (nextNote !== rec.note) {
+              rec.note = nextNote;
+              updatedActivities = true;
+            }
+          });
         }
       });
-      await saveData();
-      if (selectedHomeCategory === oldCatName) selectedHomeCategory = newName;
-      if (reportSelectedCalCategory === oldCatName) reportSelectedCalCategory = newName;
+      if (updatedActivities) await saveData();
+      if (oldCatName !== newName) {
+        if (selectedHomeCategory === oldCatName) selectedHomeCategory = newName;
+        if (reportSelectedCalCategory === oldCatName) reportSelectedCalCategory = newName;
+      }
     }
     closeEditNameModal();
     refreshAll();

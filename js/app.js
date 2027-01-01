@@ -76,11 +76,19 @@ function updateScrollToTopBtn() {
   const main = document.getElementById('mainContainer');
   const btn = document.getElementById('scrollToTopBtn');
   if (!main || !btn) return;
-  btn.classList.toggle('hidden', main.scrollTop <= 220);
+  const scrollPos = Math.max(main.scrollTop || 0, window.scrollY || 0);
+  const show = scrollPos > 120;
+  btn.classList.toggle('opacity-0', !show);
+  btn.classList.toggle('pointer-events-none', !show);
+  btn.classList.toggle('translate-y-2', !show);
+  btn.classList.toggle('opacity-100', show);
+  btn.classList.toggle('pointer-events-auto', show);
+  btn.classList.toggle('translate-y-0', show);
 }
 function scrollMainToTop() {
   const main = document.getElementById('mainContainer');
   if (main) main.scrollTo({ top: 0, behavior: 'smooth' });
+  if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function setupModalBackdropAndEscHandlers() {
@@ -155,6 +163,7 @@ async function initApp() {
     closeCompletionStatusPopover();
     updateScrollToTopBtn();
   }, { passive: true });
+  window.addEventListener('scroll', updateScrollToTopBtn, { passive: true });
   window.addEventListener('resize', () => { if (currentView === 'plan') syncDDayGridMaxHeight(); });
   window.addEventListener('beforeunload', flushNianceSave);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNianceSave(); });
