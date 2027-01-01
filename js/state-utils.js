@@ -298,16 +298,24 @@ function syncCustomFieldsIntoNote(activity, fields, prevValuesMap, nextValuesMap
   const nextIds = Array.isArray(nextSubIds) ? nextSubIds : [];
   const subChanged = prevIds.length !== nextIds.length || prevIds.some((id, i) => id !== nextIds[i]);
   if (subChanged && activity && Array.isArray(activity.subItems)) {
-    const prevSubLine = prevIds.map(id => activity.subItems.find(s => s.id === id)).filter(Boolean).map(s => s.content).join('、');
-    const nextSubLine = nextIds.map(id => activity.subItems.find(s => s.id === id)).filter(Boolean).map(s => s.content).join('、');
+    const prevSubNames = prevIds.map(id => activity.subItems.find(s => s.id === id)).filter(Boolean).map(s => s.content);
+    const nextSubNames = nextIds.map(id => activity.subItems.find(s => s.id === id)).filter(Boolean).map(s => s.content);
+    const prevSubLine = prevSubNames.join('、');
+    const nextSubLine = nextSubNames.join('、');
+    let matchedIdx = -1;
     if (prevSubLine) {
-      const idx = lines.findIndex(l => l.trim() === prevSubLine);
-      if (idx >= 0) {
-        if (nextSubLine) lines[idx] = nextSubLine;
-        else lines.splice(idx, 1);
-      } else if (nextSubLine) {
-        prependLines.push(nextSubLine);
+      matchedIdx = lines.findIndex(l => l.trim() === prevSubLine);
+      if (matchedIdx < 0 && prevSubNames.length > 1) {
+        const prevSorted = [...prevSubNames].sort().join('\u0000');
+        matchedIdx = lines.findIndex(l => {
+          const parts = l.trim().split('、').map(p => p.trim()).filter(Boolean);
+          return parts.length === prevSubNames.length && [...parts].sort().join('\u0000') === prevSorted;
+        });
       }
+    }
+    if (matchedIdx >= 0) {
+      if (nextSubLine) lines[matchedIdx] = nextSubLine;
+      else lines.splice(matchedIdx, 1);
     } else if (nextSubLine) {
       prependLines.push(nextSubLine);
     }
@@ -317,6 +325,49 @@ function syncCustomFieldsIntoNote(activity, fields, prevValuesMap, nextValuesMap
   while (merged.length && merged[0] === '') merged.shift();
   while (merged.length && merged[merged.length - 1] === '') merged.pop();
   return merged.join('\n');
+}
+function syncRenamedSubItemsInActivityNotes(activity, oldSubItems, newSubItems) {
+  if (!activity || !Array.isArray(activity.history) || !Array.isArray(oldSubItems) || !Array.isArray(newSubItems)) return false;
+  const renameMap = new Map();
+  newSubItems.forEach(ns => {
+    const os = oldSubItems.find(x => x.id === ns.id);
+    if (os && os.content && ns.content && os.content !== ns.content) {
+      renameMap.set(os.content, ns.content);
+    }
+  });
+  if (renameMap.size === 0) return false;
+  const knownNames = new Set([
+    ...oldSubItems.map(s => (s.content || '').trim()).filter(Boolean),
+    ...newSubItems.map(s => (s.content || '').trim()).filter(Boolean)
+  ]);
+  let changed = false;
+  activity.history.forEach(rec => {
+    if (!rec.note) return;
+    const origLines = String(rec.note).split('\n');
+    let lineChanged = false;
+    const updatedLines = origLines.map(line => {
+      const trimmed = line.trim();
+      if (!trimmed) return line;
+      if (renameMap.has(trimmed)) {
+        lineChanged = true;
+        return renameMap.get(trimmed);
+      }
+      if (trimmed.includes('、')) {
+        const parts = trimmed.split('、').map(p => p.trim());
+        const allKnown = parts.length > 0 && parts.every(p => knownNames.has(p));
+        if (allKnown && parts.some(p => renameMap.has(p))) {
+          lineChanged = true;
+          return parts.map(p => renameMap.get(p) || p).join('、');
+        }
+      }
+      return line;
+    });
+    if (lineChanged) {
+      rec.note = updatedLines.join('\n');
+      changed = true;
+    }
+  });
+  return changed;
 }
 function formatCustomFieldBadgesHTML(activity, record, extraClass = '') {
   if (!activity || !record || !record.customFieldValues) return '';
