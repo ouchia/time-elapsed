@@ -375,6 +375,7 @@ function normalizeGoalItem(item) {
     id: sanitizeId(item.id, 'goal'),
     type,
     title: String(item.title || '未命名目標').trim(),
+    category: String(item.category || '').trim(),
     year: Number(item.year) || new Date().getFullYear(),
     startDate: /^\d{4}-\d{2}-\d{2}$/.test(item.startDate) ? item.startDate : '',
     endDate: /^\d{4}-\d{2}-\d{2}$/.test(item.endDate) ? item.endDate : '',
@@ -435,12 +436,23 @@ function normalizeNianceByYear(raw) {
     const review = Array.isArray(entry.review) && entry.review.length === 12
       ? entry.review.map(monthArr => Array.isArray(monthArr) ? monthArr.map(it => typeof it === 'string' ? { text: it, range: '' } : (it && typeof it === 'object' ? { text: String(it.text || ''), range: String(it.range || '') } : null)).filter(Boolean) : [])
       : def.review;
-    const closeout = {
-      worked: Array.isArray(entry.closeout?.worked) ? entry.closeout.worked.map(String) : [],
-      didnt: Array.isArray(entry.closeout?.didnt) ? entry.closeout.didnt.map(String) : [],
-      great: Array.isArray(entry.closeout?.great) ? entry.closeout.great.map(String) : [],
-      yucky: Array.isArray(entry.closeout?.yucky) ? entry.closeout.yucky.map(String) : []
-    };
+    const rawCats = Array.isArray(entry.closeoutCategories) && entry.closeoutCategories.length > 0
+      ? entry.closeoutCategories.filter(c => c && c.title).map(c => ({ id: sanitizeId(c.id, 'co'), title: String(c.title).trim() }))
+      : NIANCE_CLOSEOUT_QUADRANTS.map(q => ({ ...q }));
+    const seenCatIds = new Set(rawCats.map(c => c.id));
+    if (entry.closeout && typeof entry.closeout === 'object') {
+      Object.keys(entry.closeout).forEach(k => {
+        if (!seenCatIds.has(k) && Array.isArray(entry.closeout[k]) && entry.closeout[k].length > 0) {
+          const fallbackTitle = NIANCE_CLOSEOUT_QUADRANTS.find(q => q.id === k)?.title || k;
+          rawCats.push({ id: sanitizeId(k, 'co'), title: fallbackTitle });
+          seenCatIds.add(k);
+        }
+      });
+    }
+    const closeout = {};
+    rawCats.forEach(c => {
+      closeout[c.id] = Array.isArray(entry.closeout?.[c.id]) ? entry.closeout[c.id].map(String) : [];
+    });
     const blueprint = Array.isArray(entry.blueprint) && entry.blueprint.length > 0
       ? entry.blueprint.map((b, i) => ({ title: String(b?.title ?? NIANCE_DEFAULT_BLUEPRINT_TITLES[i] ?? `維度 ${i + 1}`), content: String(b?.content || '') }))
       : def.blueprint;
@@ -449,7 +461,7 @@ function normalizeNianceByYear(raw) {
       ? entry.tags.filter(t => t && t.name).map(t => ({ id: sanitizeId(t.id, 'tag'), name: String(t.name).trim(), color: sanitizeHexColor(t.color) || '#D50000' }))
       : def.tags;
     const calendar = (entry.calendar && typeof entry.calendar === 'object' && !Array.isArray(entry.calendar)) ? { ...entry.calendar } : {};
-    out[yr] = { review, closeout, blueprint, fields, tags, calendar };
+    out[yr] = { review, closeoutCategories: rawCats, closeout, blueprint, fields, tags, calendar };
   });
   return out;
 }

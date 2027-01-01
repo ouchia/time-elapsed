@@ -72,6 +72,17 @@ function closeItemCategoryModal() { document.getElementById('itemCategoryModal')
 function closeImagePreviewModal() { document.getElementById('imagePreviewModal')?.classList.add('hidden'); }
 function closeYearGridDayModal() { document.getElementById('yearGridDayModal')?.classList.add('hidden'); }
 
+function updateScrollToTopBtn() {
+  const main = document.getElementById('mainContainer');
+  const btn = document.getElementById('scrollToTopBtn');
+  if (!main || !btn) return;
+  btn.classList.toggle('hidden', main.scrollTop <= 220);
+}
+function scrollMainToTop() {
+  const main = document.getElementById('mainContainer');
+  if (main) main.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function setupModalBackdropAndEscHandlers() {
   const modalClosers = [
     ['confirmDialog', closeConfirmDialog],
@@ -140,7 +151,10 @@ async function initApp() {
     if (!e.target.closest('#navDropdownMenu') && !e.target.closest('#navMenuBtn')) closeNavMenu();
     if (!e.target.closest('#completionStatusPopover') && !e.target.closest('[title="切換完成狀態"]')) closeCompletionStatusPopover();
   });
-  document.getElementById('mainContainer')?.addEventListener('scroll', () => closeCompletionStatusPopover(), { passive: true });
+  document.getElementById('mainContainer')?.addEventListener('scroll', () => {
+    closeCompletionStatusPopover();
+    updateScrollToTopBtn();
+  }, { passive: true });
   window.addEventListener('resize', () => { if (currentView === 'plan') syncDDayGridMaxHeight(); });
   window.addEventListener('beforeunload', flushNianceSave);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNianceSave(); });
@@ -206,27 +220,44 @@ async function initApp() {
   ifi?.addEventListener('change', e => {
     const f = e.target.files?.[0]; if (!f) return;
     const r = new FileReader();
-    r.onload = async ev => {
+    r.onload = ev => {
       try {
         const imp = JSON.parse(String(ev.target.result).replace(/^\uFEFF/, '').trim());
         if (!imp || typeof imp !== 'object') throw new Error('Invalid JSON');
-        if (Array.isArray(imp.activities)) {
-          await idbClearImages();
-          activities = imp.activities.map(normalizeActivityItem).filter(Boolean);
-        }
-        if (Array.isArray(imp.categories)) categories = imp.categories.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim());
-        if (imp.categoryConfigs) categoryConfigs = normalizeCategoryConfigs(imp.categoryConfigs);
-        if (Array.isArray(imp.customColors)) customColors = imp.customColors.map(sanitizeHexColor).filter(Boolean);
-        if (Array.isArray(imp.ddays)) ddays = imp.ddays.map(normalizeDDayItem).filter(Boolean);
-        if (Array.isArray(imp.goals)) goals = imp.goals.map(normalizeGoalItem).filter(Boolean);
-        if (Array.isArray(imp.yearGrid)) yearGridItems = imp.yearGrid.map(normalizeYearGridItem).filter(Boolean);
-        if (imp.nianceByYear && typeof imp.nianceByYear === 'object') nianceByYear = normalizeNianceByYear(imp.nianceByYear);
-        await preloadAndMigrateActivityImages();
-        await Promise.all([saveData(), saveCategories(), saveCategoryConfigs(), saveCustomColors(), saveDDays(), saveGoals(), saveYearGrid(), nianceSave()]);
-        refreshAll();
-        updateStorageUsageUI();
-        setBackupStatus(`匯入成功：${activities.length} 事項、${goals.length} 計畫、${yearGridItems.length} 格子。`);
-        showToast('匯入成功！');
+        const summaryParts = [];
+        if (Array.isArray(imp.activities)) summaryParts.push(`${imp.activities.length} 事項`);
+        if (Array.isArray(imp.goals)) summaryParts.push(`${imp.goals.length} 計畫`);
+        if (Array.isArray(imp.yearGrid)) summaryParts.push(`${imp.yearGrid.length} 格子`);
+        if (imp.nianceByYear && typeof imp.nianceByYear === 'object') summaryParts.push(`${Object.keys(imp.nianceByYear).length} 年冊年度`);
+        const summaryText = summaryParts.length ? `（${summaryParts.join('、')}）` : '';
+        triggerConfirm(
+          '確認匯入備份',
+          `即將匯入備份檔${summaryText}，此操作將覆蓋目前的本地資料與已儲存圖片。確定要繼續嗎？`,
+          async () => {
+            try {
+              if (Array.isArray(imp.activities)) {
+                await idbClearImages();
+                activities = imp.activities.map(normalizeActivityItem).filter(Boolean);
+              }
+              if (Array.isArray(imp.categories)) categories = imp.categories.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim());
+              if (imp.categoryConfigs) categoryConfigs = normalizeCategoryConfigs(imp.categoryConfigs);
+              if (Array.isArray(imp.customColors)) customColors = imp.customColors.map(sanitizeHexColor).filter(Boolean);
+              if (Array.isArray(imp.ddays)) ddays = imp.ddays.map(normalizeDDayItem).filter(Boolean);
+              if (Array.isArray(imp.goals)) goals = imp.goals.map(normalizeGoalItem).filter(Boolean);
+              if (Array.isArray(imp.yearGrid)) yearGridItems = imp.yearGrid.map(normalizeYearGridItem).filter(Boolean);
+              if (imp.nianceByYear && typeof imp.nianceByYear === 'object') nianceByYear = normalizeNianceByYear(imp.nianceByYear);
+              await preloadAndMigrateActivityImages();
+              await Promise.all([saveData(), saveCategories(), saveCategoryConfigs(), saveCustomColors(), saveDDays(), saveGoals(), saveYearGrid(), nianceSave()]);
+              refreshAll();
+              updateStorageUsageUI();
+              setBackupStatus(`匯入成功：${activities.length} 事項、${goals.length} 計畫、${yearGridItems.length} 格子。`);
+              showToast('匯入成功！');
+            } catch (err) {
+              setBackupStatus('匯入過程發生錯誤，請重試。', true);
+              showToast('匯入失敗', 'ph-warning');
+            }
+          }
+        );
       } catch (err) {
         setBackupStatus('JSON 格式無效或解析失敗。', true);
         showToast('JSON 解析失敗', 'ph-warning');

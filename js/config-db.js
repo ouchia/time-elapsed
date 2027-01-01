@@ -19,7 +19,7 @@ const CURRENCY_OPTIONS = [
 const PLAN_SCOPE_OPTIONS = [{ id: 'ALL', label: '全部' }, { id: 'DONE', label: '已完成' }];
 const YEAR_GRID_DEFAULT_COLORS = ['#039BE5', '#33B679', '#F6BF26', '#E67C73', '#7986CB', '#F4511E', '#0B8043', '#8E24AA', '#3F51B5', '#D50000', '#616161'];
 const DEFAULT_CATEGORIES = ['保健食品', '大掃除', '身體健康', '居家生活'];
-const NIANCE_CLOSEOUT_QUADRANTS = [{ id: 'worked', title: '哪些成功' }, { id: 'didnt', title: '哪些失敗' }, { id: 'great', title: '感覺很棒' }, { id: 'yucky', title: '感覺很爛' }];
+const NIANCE_CLOSEOUT_QUADRANTS = [{ id: 'worked', title: '行得通' }, { id: 'didnt', title: '行不通' }, { id: 'great', title: '感覺很棒' }, { id: 'yucky', title: '感覺很爛' }];
 const NIANCE_DEFAULT_BLUEPRINT_TITLES = ['冒險', '事業', '關係', '財務', '健康', '家庭', '個人成長', '公益'];
 
 const memoryFallback = {};
@@ -130,11 +130,43 @@ function blobToDataUrl(blob) {
   });
 }
 function isImageRef(val) { return typeof val === 'string' && val.startsWith('img-'); }
+function hasRecordImage(imageVal) {
+  return Boolean(imageVal && (isImageRef(imageVal) || (typeof imageVal === 'string' && imageVal.startsWith('data:image/'))));
+}
 function getRecordImageSrc(imageVal) {
   if (!imageVal) return '';
   if (isImageRef(imageVal)) return imageUrlCache.get(imageVal) || '';
   if (typeof imageVal === 'string' && imageVal.startsWith('data:image/')) return imageVal;
   return '';
+}
+function renderLazyImageTag(imageVal, className = 'w-10 h-10 object-cover rounded-lg border cursor-pointer', alt = '縮圖') {
+  if (!hasRecordImage(imageVal)) return '';
+  const src = getRecordImageSrc(imageVal);
+  if (src) return `<img src="${src}" alt="${alt}" onclick="openImagePreviewModal(this.src)" class="${className}" />`;
+  return `<img data-img-ref="${escapeHTML(imageVal)}" alt="${alt}" onclick="if(this.src) openImagePreviewModal(this.src)" class="${className} bg-neutral-200/70 dark:bg-neutral-800" />`;
+}
+async function ensureImageLoaded(imageId) {
+  if (!isImageRef(imageId)) return getRecordImageSrc(imageId);
+  if (imageUrlCache.has(imageId)) return imageUrlCache.get(imageId);
+  const blob = await idbGetImageBlob(imageId);
+  if (!blob) return '';
+  const url = URL.createObjectURL(blob);
+  imageUrlCache.set(imageId, url);
+  return url;
+}
+function hydrateLazyImages(rootEl = document) {
+  if (!rootEl) return;
+  const imgs = rootEl.querySelectorAll('img[data-img-ref]');
+  imgs.forEach(img => {
+    const ref = img.getAttribute('data-img-ref');
+    if (!ref) return;
+    ensureImageLoaded(ref).then(url => {
+      if (url && img.isConnected) {
+        img.src = url;
+        img.removeAttribute('data-img-ref');
+      }
+    }).catch(() => {});
+  });
 }
 async function storeImageDataUrlAsBlob(dataUrl) {
   if (!dataUrl) return '';
@@ -147,15 +179,17 @@ async function storeImageDataUrlAsBlob(dataUrl) {
 }
 async function preloadAndMigrateActivityImages() {
   let migrated = false;
+  const now = new Date(), cd = now.getDay() || 7, ws = new Date(now);
+  ws.setDate(now.getDate() - cd + 1); ws.setHours(0, 0, 0, 0);
+  const weekStartMs = ws.getTime();
   for (const act of activities) {
     for (const rec of (act.history || [])) {
       if (!rec.image) continue;
       if (rec.image.startsWith('data:image/')) {
         const imgId = await storeImageDataUrlAsBlob(rec.image);
         if (imgId) { rec.image = imgId; migrated = true; }
-      } else if (isImageRef(rec.image) && !imageUrlCache.has(rec.image)) {
-        const blob = await idbGetImageBlob(rec.image);
-        if (blob) imageUrlCache.set(rec.image, URL.createObjectURL(blob));
+      } else if (isImageRef(rec.image) && rec.timestamp >= weekStartMs && !imageUrlCache.has(rec.image)) {
+        await ensureImageLoaded(rec.image);
       }
     }
   }
