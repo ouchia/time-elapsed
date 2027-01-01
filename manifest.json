@@ -1,0 +1,19 @@
+{
+  "name": "歷時 - TimeElapsed",
+  "short_name": "歷時",
+  "description": "個人時間歷時追蹤、計畫目標、辭典管理、報告統計、年度格子與年冊工具",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0a0a0a",
+  "lang": "zh-TW",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
