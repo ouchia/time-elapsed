@@ -830,13 +830,16 @@ async function submitEditName() {
     const act = activities.find(a => a.id === editNameState.id);
     if (!act) return;
     if (activities.some(a => a.id !== act.id && a.name.toLowerCase() === newName.toLowerCase())) { showToast('已有同名的追蹤事項', 'ph-warning'); return; }
+    const prevSubItems = Array.isArray(act.subItems) ? act.subItems.map(s => ({ ...s })) : [];
+    const nextSubItems = editNameState.subItems.map(s => ({ ...s }));
     act.name = newName;
     act.color = editNameState.color || '';
     act.isHiddenOnHome = Boolean(editNameState.isHiddenOnHome);
     const rawInterval = parseFloat(document.getElementById('editItemIntervalInput')?.value || '');
     act.targetIntervalDays = (!isNaN(rawInterval) && rawInterval > 0) ? rawInterval : null;
     act.fieldValues = { ...editNameState.fieldValues };
-    act.subItems = editNameState.subItems.map(s => ({ ...s }));
+    act.subItems = nextSubItems;
+    syncRenamedSubItemsInActivityNotes(act, prevSubItems, nextSubItems);
     if (act.isHiddenOnHome && expandedItemId === act.id) expandedItemId = null;
     await saveData();
     closeEditNameModal();
