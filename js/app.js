@@ -72,12 +72,36 @@ function closeItemCategoryModal() { document.getElementById('itemCategoryModal')
 function closeImagePreviewModal() { document.getElementById('imagePreviewModal')?.classList.add('hidden'); }
 function closeYearGridDayModal() { document.getElementById('yearGridDayModal')?.classList.add('hidden'); }
 
+const NAV_STATE_KEY = 'time_elapsed_nav_state';
+let nianceReviewMonthClicked = false;
+
+function saveNavState() {
+  try {
+    localStorage.setItem(NAV_STATE_KEY, JSON.stringify({
+      view: currentView,
+      planSubTab,
+      dictSubTab,
+      gridSubTab,
+      nianceCurrentTab
+    }));
+  } catch (_) {}
+}
+function loadNavState() {
+  try {
+    const raw = localStorage.getItem(NAV_STATE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return (parsed && typeof parsed === 'object') ? parsed : null;
+  } catch (_) { return null; }
+}
+
 function updateScrollToTopBtn() {
   const main = document.getElementById('mainContainer');
   const btn = document.getElementById('scrollToTopBtn');
   if (!main || !btn) return;
   const scrollPos = Math.max(main.scrollTop || 0, window.scrollY || 0);
-  const show = scrollPos > 40;
+  const forceShowNianceReview = (currentView === 'niance' && nianceCurrentTab === 1 && nianceReviewMonthClicked);
+  const show = scrollPos > 40 || forceShowNianceReview;
   btn.classList.toggle('opacity-0', !show);
   btn.classList.toggle('pointer-events-none', !show);
   btn.classList.toggle('translate-y-2', !show);
@@ -86,9 +110,11 @@ function updateScrollToTopBtn() {
   btn.classList.toggle('translate-y-0', show);
 }
 function scrollMainToTop() {
+  nianceReviewMonthClicked = false;
   const main = document.getElementById('mainContainer');
   if (main) main.scrollTo({ top: 0, behavior: 'smooth' });
   if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
+  updateScrollToTopBtn();
 }
 
 function setupModalBackdropAndEscHandlers() {
@@ -303,7 +329,15 @@ async function initApp() {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
-  switchView('home');
+  const savedNav = loadNavState();
+  const initialView = (savedNav && VIEW_ORDER.includes(savedNav.view)) ? savedNav.view : 'home';
+  if (savedNav && Number.isInteger(savedNav.nianceCurrentTab) && savedNav.nianceCurrentTab >= 1 && savedNav.nianceCurrentTab <= 5) {
+    nianceCurrentTab = savedNav.nianceCurrentTab;
+  }
+  switchView(initialView);
+  if (initialView === 'plan' && savedNav?.planSubTab) switchPlanSubTab(savedNav.planSubTab);
+  else if (initialView === 'dictionary' && savedNav?.dictSubTab) switchDictSubTab(savedNav.dictSubTab);
+  else if (initialView === 'grid' && savedNav?.gridSubTab) switchGridSubTab(savedNav.gridSubTab);
   setInterval(() => {
     const now = new Date();
     const hd = document.getElementById('headerDate');

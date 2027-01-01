@@ -48,6 +48,7 @@ function switchGridSubTab(subTab) {
   document.getElementById('gridDailyPanel')?.classList.toggle('hidden', gridSubTab !== 'daily');
   document.getElementById('gridAnnualPanel')?.classList.toggle('hidden', gridSubTab !== 'annual');
   renderYearGridView();
+  if (typeof saveNavState === 'function') saveNavState();
 }
 
 function switchYearGridViewMode(mode) {
