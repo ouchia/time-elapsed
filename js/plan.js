@@ -49,15 +49,35 @@ function resetPlanYearToCurrent() {
   renderPlanView();
 }
 
+function getPlanGoalCategories() {
+  const seen = new Set();
+  const list = [];
+  goals.forEach(g => {
+    if (g.type === 'short' && !g.isArchived && g.category && g.category.trim()) {
+      const cat = g.category.trim();
+      if (!seen.has(cat)) { seen.add(cat); list.push(cat); }
+    }
+  });
+  return list;
+}
+
 function renderPlanScopeTabs() {
   const container = document.getElementById('planShortScopeTabs');
   if (!container) return;
   container.innerHTML = '';
-  PLAN_SCOPE_OPTIONS.forEach(opt => {
+  const goalCats = getPlanGoalCategories();
+  const allOptions = [
+    ...PLAN_SCOPE_OPTIONS,
+    ...goalCats.map(cat => ({ id: `CAT:${cat}`, label: cat }))
+  ];
+  if (planShortScopeFilter.startsWith('CAT:') && !goalCats.includes(planShortScopeFilter.slice(4))) {
+    planShortScopeFilter = 'ALL';
+  }
+  allOptions.forEach(opt => {
     const isActive = planShortScopeFilter === opt.id;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `px-2.5 py-1 rounded-xl text-xs whitespace-nowrap transition ${
+    btn.className = `px-2.5 py-1 rounded-xl text-xs whitespace-nowrap transition flex-shrink-0 ${
       isActive
         ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 font-bold shadow-xs'
         : 'bg-neutral-100 dark:bg-neutral-900 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -570,9 +590,10 @@ function createShortGoalCard(goal) {
     </div>`;
   }
 
+  const catTag = goal.category ? `<span class="text-[10px] leading-none px-1.5 py-[2px] rounded bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-semibold whitespace-nowrap">${escapeHTML(goal.category)}</span>` : '';
   const archiveIcon = goal.isArchived ? 'ph-arrow-counter-clockwise' : 'ph-archive-box';
   card.innerHTML = `<div class="flex items-start justify-between gap-2">
-      <div class="flex items-center gap-1.5 flex-wrap min-w-0 flex-1 min-h-[18px]"><span class="font-bold text-xs text-neutral-900 dark:text-neutral-100 break-words leading-[18px]">${escapeHTML(goal.title)}</span>${rangeTag}${achievedTag}${ddayTag}</div>
+      <div class="flex items-center gap-1.5 flex-wrap min-w-0 flex-1 min-h-[18px]"><span class="font-bold text-xs text-neutral-900 dark:text-neutral-100 break-words leading-[18px]">${escapeHTML(goal.title)}</span>${catTag}${rangeTag}${achievedTag}${ddayTag}</div>
       <div class="flex items-center gap-1 flex-shrink-0 h-[18px]">
         <button type="button" onclick="openGoalModal('${goal.id}')" class="w-[18px] h-[18px] rounded-md bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-600 dark:text-neutral-300 flex items-center justify-center" title="編輯"><i class="ph ph-pencil-simple text-xs"></i></button>
         <button type="button" onclick="toggleArchiveGoal('${goal.id}')" class="w-[18px] h-[18px] rounded-md bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-600 dark:text-neutral-300 flex items-center justify-center" title="${goal.isArchived ? '解除封存' : '封存'}"><i class="ph ${archiveIcon} text-xs"></i></button>
@@ -788,8 +809,8 @@ function renderPlanView() {
         if (linkedDDay) ddayChipHTML = `<button type="button" onclick="event.stopPropagation(); openDDayModal('${linkedDDay.id}')" class="inline-flex items-center gap-0.5 text-[10px] font-mono font-semibold text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap flex-shrink-0"><i class="ph ph-calendar-star text-[11px]"></i>${escapeHTML(getDDayInfo(linkedDDay.targetDate).badge)}</button>`;
         else if (st === 'done') ddayChipHTML = `<button type="button" onclick="event.stopPropagation(); addDDayFromWish('${wish.id}')" class="inline-flex items-center gap-0.5 text-[10px] text-neutral-400 hover:text-blue-600 transition whitespace-nowrap flex-shrink-0"><i class="ph ph-calendar-plus text-[11px]"></i>紀念日</button>`;
         row.innerHTML = `<div class="flex items-start gap-1.5 min-w-0 flex-1 cursor-pointer" onclick="if(Date.now() > suppressWishClickUntil) openWishModal('${wish.id}')">
-            <span class="wish-num-label text-xs font-bold text-neutral-900 dark:text-neutral-100 leading-[22px] flex-shrink-0 cursor-grab font-mono">${idx + 1}.</span>
-            <div class="min-w-0 flex-1"><div class="flex items-center gap-1.5 flex-wrap leading-[22px]"><span class="text-xs font-bold text-neutral-900 dark:text-neutral-100 break-words">${escapeHTML(wish.title)}</span>${ddayChipHTML}</div>${wish.note ? `<div class="text-[11px] text-neutral-400 leading-snug whitespace-pre-line break-words">${escapeHTML(wish.note)}</div>` : ''}</div>
+            <span class="wish-num-label inline-flex items-center justify-end min-w-[1.4rem] h-[22px] text-xs font-bold text-neutral-900 dark:text-neutral-100 leading-[22px] flex-shrink-0 cursor-grab font-mono tabular-nums">${idx + 1}.</span>
+            <div class="min-w-0 flex-1"><div class="flex items-center gap-1.5 flex-wrap min-h-[22px] leading-[22px]"><span class="text-xs font-bold text-neutral-900 dark:text-neutral-100 break-words leading-[22px]">${escapeHTML(wish.title)}</span>${ddayChipHTML}</div>${wish.note ? `<div class="text-[11px] text-neutral-400 leading-snug whitespace-pre-line break-words mt-0.5">${escapeHTML(wish.note)}</div>` : ''}</div>
           </div>
           <div class="flex items-center gap-1 flex-shrink-0 h-[22px]">
             <button type="button" onclick="event.stopPropagation(); openCompletionStatusPopover('${wish.id}', this)" class="w-6 h-6 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 flex items-center justify-center" title="切換完成狀態">${statusIconHTML}</button>
@@ -807,9 +828,13 @@ function renderPlanView() {
     shortList.innerHTML = '';
     let filteredShort = [...activeShortGoals];
     if (planShortScopeFilter === 'DONE') filteredShort = filteredShort.filter(g => computeGoalProgress(g).isAchieved);
+    else if (planShortScopeFilter.startsWith('CAT:')) {
+      const targetCat = planShortScopeFilter.slice(4);
+      filteredShort = filteredShort.filter(g => (g.category || '').trim() === targetCat);
+    }
     if (filteredShort.length === 0) {
       shortList.innerHTML = `<div class="py-10 px-4 text-center space-y-1 rounded-2xl bg-neutral-50/70 dark:bg-neutral-900/40 border border-dashed border-neutral-200 dark:border-neutral-800">
-        <p class="text-xs font-medium text-neutral-500">${planShortScopeFilter === 'DONE' ? '尚無已完成的計畫目標' : '尚無進行中的計畫目標'}</p>
+        <p class="text-xs font-medium text-neutral-500">${planShortScopeFilter === 'DONE' ? '尚無已完成的計畫目標' : '尚無符合條件的計畫目標'}</p>
         <p class="text-[11px] text-neutral-400">${planShortScopeFilter === 'DONE' ? '達成目標後會自動出現在這裡' : '點擊右上方「新增目標」開始追蹤'}</p>
       </div>`;
     } else filteredShort.forEach(g => shortList.appendChild(createShortGoalCard(g)));
@@ -946,6 +971,22 @@ function quickCreateDDayFromGoalModal() {
   openDDayModal(null, { onSaved: (savedDDay) => { goalModalState.ddayId = savedDDay.id; renderGoalModalDDaySelect(); updateGoalFillDDayBtn(); } });
 }
 
+function renderGoalModalCategoryChips() {
+  const box = document.getElementById('goalCategoryChips');
+  if (!box) return;
+  const cats = getPlanGoalCategories();
+  if (cats.length === 0) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  box.classList.remove('hidden');
+  const cur = (document.getElementById('goalCategoryInput')?.value || '').trim();
+  box.innerHTML = cats.map(c => `<button type="button" onclick="selectGoalModalCategory('${escapeInlineArg(c)}')" class="text-[11px] px-2 py-0.5 rounded-lg border transition ${cur === c ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 border-neutral-900 dark:border-white font-bold' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700'}">${escapeHTML(c)}</button>`).join('');
+}
+
+function selectGoalModalCategory(cat) {
+  const inp = document.getElementById('goalCategoryInput');
+  if (inp) inp.value = (inp.value.trim() === cat) ? '' : cat;
+  renderGoalModalCategoryChips();
+}
+
 function openGoalModal(goalId = null) {
   const existing = goalId ? goals.find(g => g.id === goalId && g.type === 'short') : null;
   goalModalState = {
@@ -956,11 +997,14 @@ function openGoalModal(goalId = null) {
   };
   document.getElementById('goalModalTitle').innerText = existing ? '編輯計畫目標' : '新增計畫目標';
   document.getElementById('goalTitleInput').value = existing ? existing.title : '';
+  const catInput = document.getElementById('goalCategoryInput');
+  if (catInput) catInput.value = existing ? (existing.category || '') : (planShortScopeFilter.startsWith('CAT:') ? planShortScopeFilter.slice(4) : '');
   const todayStr = getLocalDateYMD(new Date()), plus30 = new Date(); plus30.setDate(plus30.getDate() + 30);
   document.getElementById('goalStartDateInput').value = existing ? (existing.startDate || '') : todayStr;
   document.getElementById('goalEndDateInput').value = existing ? (existing.endDate || '') : getLocalDateYMD(plus30);
   const noteInput = document.getElementById('goalNoteInput');
   if (noteInput) { noteInput.value = existing ? (existing.note || '') : ''; noteInput.style.height = 'auto'; }
+  renderGoalModalCategoryChips();
   renderGoalModalDDaySelect();
   updateGoalFillDDayBtn();
   renderGoalModalColorSwatches();
@@ -980,6 +1024,7 @@ async function submitGoalModal() {
   const titleInput = document.getElementById('goalTitleInput');
   const title = titleInput ? titleInput.value.trim() : '';
   if (!title) { showToast('請輸入目標名稱', 'ph-warning'); titleInput?.focus(); return; }
+  const category = (document.getElementById('goalCategoryInput')?.value || '').trim();
   const startDate = document.getElementById('goalStartDateInput')?.value || '';
   const endDate = document.getElementById('goalEndDateInput')?.value || '';
   if (startDate && endDate && startDate > endDate) { showToast('開始日期不能晚於結束日期', 'ph-warning'); return; }
@@ -998,7 +1043,7 @@ async function submitGoalModal() {
     const existing = goals.find(g => g.id === goalModalState.id);
     if (existing) {
       Object.assign(existing, {
-        title, startDate, endDate, activityTargets: cleanedTargets, activityIds: syncedActivityIds,
+        title, category, startDate, endDate, activityTargets: cleanedTargets, activityIds: syncedActivityIds,
         targetCount: firstTarget ? firstTarget.targetCount : 1,
         countUnit: firstTarget ? firstTarget.countUnit : '次',
         countMode: firstTarget ? firstTarget.countMode : 'logs',
@@ -1009,7 +1054,7 @@ async function submitGoalModal() {
   } else {
     goals.push({
       id: 'goal-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-      type: 'short', title, year: new Date().getFullYear(), startDate, endDate,
+      type: 'short', title, category, year: new Date().getFullYear(), startDate, endDate,
       targetCount: firstTarget ? firstTarget.targetCount : 1,
       countUnit: firstTarget ? firstTarget.countUnit : '次',
       countMode: firstTarget ? firstTarget.countMode : 'logs',

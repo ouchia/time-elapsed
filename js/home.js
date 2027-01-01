@@ -125,6 +125,7 @@ function switchView(v) {
   else if (v === 'grid') renderYearGridView();
   else if (v === 'niance') renderNianceView();
   document.getElementById('mainContainer').scrollTop = 0;
+  if (typeof updateScrollToTopBtn === 'function') updateScrollToTopBtn();
 }
 function initSwipeGestures() {
   const c = document.getElementById('mainContainer'); if (!c) return;
@@ -268,57 +269,163 @@ function renderHomeView(q = '') {
     const lt = getLatestTimestamp(a), el = getElapsedTimeBreakdown(lt), isDone = lt >= ts.getTime(), exp = expandedItemId === a.id;
     const latestRec = a.history?.[0], latestNote = latestRec?.note?.trim() || '';
     const latestCustomFieldsHTML = formatCustomFieldBadgesHTML(a, latestRec, 'mt-1');
-    const weekImgs = (a.history || []).map(h => ({ h, src: h.image && h.timestamp >= ws.getTime() ? getRecordImageSrc(h.image) : '' })).filter(x => x.src);
+    const weekImgs = (a.history || []).filter(h => h.timestamp >= ws.getTime() && hasRecordImage(h.image));
     const dotColor = a.color ? `background:${a.color}` : (isDone ? 'background:#2563eb' : 'background:#a3a3a3');
-    const imgsHTML = weekImgs.length ? `<div class="mt-2 flex gap-1.5 overflow-x-auto no-scrollbar" onclick="event.stopPropagation()">${weekImgs.map(im => `<img src="${im.src}" onclick="openImagePreviewModal(this.src)" class="w-11 h-11 object-cover rounded-xl border border-neutral-200 dark:border-neutral-700 cursor-pointer shrink-0" />`).join('')}</div>` : '';
+    const imgsHTML = weekImgs.length ? `<div class="mt-2 flex gap-1.5 overflow-x-auto no-scrollbar" onclick="event.stopPropagation()">${weekImgs.map(h => renderLazyImageTag(h.image, '縮圖', 'w-11 h-11 object-cover rounded-xl border border-neutral-200 dark:border-neutral-700 cursor-pointer shrink-0')).join('')}</div>` : '';
     const safeId = escapeInlineArg(a.id);
     chunks.push(`<div class="relative pl-6 select-none">${idx < items.length - 1 ? '<div class="absolute left-2.5 top-5 bottom-0 w-px bg-neutral-200 dark:bg-neutral-800"></div>' : ''}<div class="absolute left-1.5 top-3.5 w-2.5 h-2.5 rounded-full" style="${dotColor}"></div><div onclick="toggleItemExpand('${safeId}')" class="cursor-pointer rounded-2xl p-3 border ${isDone ? 'border-blue-200/70 dark:border-blue-900/50' : 'border-neutral-200/80 dark:border-neutral-800'} bg-neutral-50/80 dark:bg-neutral-900/50 space-y-2"><div class="flex items-start justify-between gap-2"><div class="min-w-0 flex-1"><div class="flex items-center gap-1.5 flex-wrap"><span class="font-bold text-sm break-words">${escapeHTML(a.name)}</span>${(a.categories || []).map(c => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-neutral-200/70 dark:bg-neutral-800">${escapeHTML(c)}</span>`).join('')}<button type="button" onclick="event.stopPropagation();openItemCategoryModal('${safeId}')" class="w-5 h-5 rounded-full bg-neutral-200/80 dark:bg-neutral-800 flex items-center justify-center"><i class="ph ph-plus text-[10px]"></i></button></div><div class="text-xs text-neutral-400 font-mono mt-0.5">${formatPreciseDate(lt)}</div>${latestCustomFieldsHTML}${latestNote ? `<div class="mt-1 text-xs text-neutral-500 dark:text-neutral-400 whitespace-pre-line break-words ${exp ? '' : 'line-clamp-2'}">${linkifyText(latestNote)}</div>` : ''}${imgsHTML}</div><div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="event.stopPropagation();toggleBadgeInfoDisplay('${safeId}')" class="text-xs font-mono font-bold px-2 py-1 rounded-lg ${isDone ? 'bg-blue-600 text-white' : 'bg-neutral-200/70 dark:bg-neutral-800'}"><span id="badge-text-${a.id}">${el.text}</span></button><label onclick="event.stopPropagation()" class="w-8 h-8 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 flex items-center justify-center cursor-pointer"><i class="ph ph-camera text-sm"></i><input type="file" accept="image/*" class="hidden" onchange="quickReLogWithImage(event,'${safeId}')" /></label><button type="button" onclick="event.stopPropagation();quickReLog('${safeId}')" class="w-8 h-8 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 flex items-center justify-center"><i class="ph ph-arrow-counter-clockwise text-sm font-bold"></i></button></div></div>${exp ? generateMiniCalendarHTML(a) : ''}</div></div>`);
   });
   list.innerHTML = chunks.join('');
+  hydrateLazyImages(list);
 }
 
-// --- Date Action Modal (補登 / 編輯 / 刪單筆 / 附圖) ---
+// --- Date Action Modal (補登 / 編輯 / 刪單筆 / 附圖 / 自定義欄位與細項) ---
+let dateModalEditDraft = { activityId: null, subItems: [], categoryFields: [], fieldValues: {}, selectedSubItemIds: [] };
+let dateModalBacklogDraft = { activityId: null, subItems: [], categoryFields: [], fieldValues: {}, selectedSubItemIds: [] };
+
+function cloneFieldValuesForModal(src, fields) {
+  const out = {};
+  (fields || []).forEach(f => {
+    if (src && src[f.id] !== undefined) {
+      const v = src[f.id];
+      out[f.id] = (v && typeof v === 'object') ? { ...v } : v;
+    } else out[f.id] = '';
+  });
+  return out;
+}
+
+function getDateModalDraft(mode) {
+  return mode === 'edit' ? dateModalEditDraft : dateModalBacklogDraft;
+}
+
+function renderDateModalSubItemsHTML(mode) {
+  const draft = getDateModalDraft(mode);
+  if (!draft.subItems || !draft.subItems.length) return '';
+  return `<div class="space-y-1">
+    <div class="text-[10px] font-bold text-neutral-500">細項勾選</div>
+    <div class="flex flex-wrap gap-1.5">${draft.subItems.map(sub => {
+      const on = draft.selectedSubItemIds.includes(sub.id);
+      return `<button type="button" onclick="toggleDateModalSubItem('${mode}','${escapeInlineArg(sub.id)}')" class="text-[11px] px-2 py-1 rounded-lg border transition flex items-center gap-1 ${on ? 'bg-blue-600 text-white border-blue-600 font-bold' : 'bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700'}"><i class="ph ${on ? 'ph-check-square' : 'ph-square'} text-xs"></i><span>${escapeHTML(sub.content)}</span></button>`;
+    }).join('')}</div>
+  </div>`;
+}
+
+function renderDateModalFieldsHTML(mode) {
+  const draft = getDateModalDraft(mode);
+  if (!draft.categoryFields || !draft.categoryFields.length) return '';
+  const ratingFn = mode === 'edit' ? 'setDateModalEditRating' : 'setDateModalBacklogRating';
+  return `<div class="space-y-1.5">
+    <div class="text-[10px] font-bold text-neutral-500">自定義欄位</div>
+    ${draft.categoryFields.map(field => {
+      const curVal = draft.fieldValues[field.id] !== undefined ? draft.fieldValues[field.id] : '';
+      let inputHTML = '';
+      if (field.type === 'rating') inputHTML = renderStarRatingHTML(curVal, ratingFn, field.id);
+      else if (field.type === 'currency') inputHTML = buildCurrencyInputControlHTML(field.id, curVal, `updateDateModalCurrency('${mode}','${field.id}',this.value,null)`, `updateDateModalCurrency('${mode}','${field.id}',null,this.value)`, `dm-${mode}-curr-prev-${field.id}`);
+      else if (field.type === 'number') inputHTML = `<input type="number" step="any" value="${escapeHTML(String(curVal))}" placeholder="輸入數字..." oninput="updateDateModalFieldText('${mode}','${field.id}',this.value)" class="w-full bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs font-mono px-2 py-1 rounded-lg border border-neutral-200 dark:border-neutral-700 focus:outline-none" />`;
+      else inputHTML = `<input type="text" value="${escapeHTML(String(curVal))}" placeholder="輸入${escapeHTML(field.name)}..." oninput="updateDateModalFieldText('${mode}','${field.id}',this.value)" class="w-full bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs px-2 py-1 rounded-lg border border-neutral-200 dark:border-neutral-700 focus:outline-none" />`;
+      return `<div class="p-2 rounded-xl bg-white/80 dark:bg-neutral-900/70 border border-neutral-200/80 dark:border-neutral-700/80 space-y-1"><div class="flex items-center justify-between text-[10px]"><span class="font-bold text-neutral-700 dark:text-neutral-200">${escapeHTML(field.name)}</span><span class="text-neutral-400">${escapeHTML(field.categoryName)}</span></div>${inputHTML}</div>`;
+    }).join('')}
+  </div>`;
+}
+
+function toggleDateModalSubItem(mode, subId) {
+  const draft = getDateModalDraft(mode);
+  const idx = draft.selectedSubItemIds.indexOf(subId);
+  if (idx >= 0) draft.selectedSubItemIds.splice(idx, 1);
+  else draft.selectedSubItemIds.push(subId);
+  const el = document.getElementById(`date-modal-${mode}-subitems`);
+  if (el) el.innerHTML = renderDateModalSubItemsHTML(mode);
+}
+
+function setDateModalEditRating(fieldId, val) {
+  dateModalEditDraft.fieldValues[fieldId] = val;
+  const el = document.getElementById('date-modal-edit-fields');
+  if (el) el.innerHTML = renderDateModalFieldsHTML('edit');
+}
+
+function setDateModalBacklogRating(fieldId, val) {
+  dateModalBacklogDraft.fieldValues[fieldId] = val;
+  const el = document.getElementById('date-modal-backlog-fields');
+  if (el) el.innerHTML = renderDateModalFieldsHTML('backlog');
+}
+
+function updateDateModalFieldText(mode, fieldId, val) {
+  getDateModalDraft(mode).fieldValues[fieldId] = val;
+}
+
+function updateDateModalCurrency(mode, fieldId, newAmount, newCurrency) {
+  const draft = getDateModalDraft(mode);
+  const prev = parseCurrencyFieldValue(draft.fieldValues[fieldId]);
+  const updated = { amount: newAmount !== null ? newAmount : prev.amount, currency: newCurrency !== null ? newCurrency : prev.currency };
+  draft.fieldValues[fieldId] = updated;
+  refreshCurrencyPreviewElement(`dm-${mode}-curr-prev-${fieldId}`, updated);
+}
+
 function openDateActionModal(id, y, m, d, editRecordId = null) {
   const a = activities.find(x => x.id === id); if (!a) return;
   modalBacklogImage = '';
   editingDateRecordId = editRecordId;
   editingDateRecordImage = '';
+  const targetDate = new Date(y, m, d);
+  const activeSubItems = getAvailableSubItemsForDate(a, targetDate);
+  const categoryFields = getCategoryCustomFieldsForActivity(a);
+  dateModalBacklogDraft = {
+    activityId: a.id,
+    subItems: activeSubItems,
+    categoryFields,
+    fieldValues: cloneFieldValuesForModal(a.fieldValues, categoryFields),
+    selectedSubItemIds: []
+  };
   if (editRecordId) {
     const targetRec = (a.history || []).find(r => r.id === editRecordId);
-    if (targetRec) editingDateRecordImage = targetRec.image || '';
+    if (targetRec) {
+      editingDateRecordImage = targetRec.image || '';
+      dateModalEditDraft = {
+        activityId: a.id,
+        subItems: activeSubItems,
+        categoryFields,
+        fieldValues: cloneFieldValuesForModal(targetRec.customFieldValues || {}, categoryFields),
+        selectedSubItemIds: Array.isArray(targetRec.selectedSubItemIds) ? [...targetRec.selectedSubItemIds] : []
+      };
+    }
   }
-  const recs = (a.history || []).filter(r => { const dt = new Date(r.timestamp); return dt.getFullYear() === y && dt.getMonth() === m && dt.getDate() === d; }).sort((x, y) => x.timestamp - y.timestamp);
+  const recs = (a.history || []).filter(r => { const dt = new Date(r.timestamp); return dt.getFullYear() === y && dt.getMonth() === m && dt.getDate() === d; }).sort((x, z) => x.timestamp - z.timestamp);
   document.getElementById('dateActionTitle').innerText = a.name;
   document.getElementById('dateActionSub').innerText = `${y}/${String(m + 1).padStart(2, '0')}/${String(d).padStart(2, '0')} (${recs.length} 筆)`;
   const list = document.getElementById('dateRecordsList');
   const safeAid = escapeInlineArg(a.id);
   const recsHTML = recs.map(r => {
     const safeRid = escapeInlineArg(r.id);
-    const imgSrc = getRecordImageSrc(r.image);
+    const hasImg = hasRecordImage(r.image);
     if (editingDateRecordId === r.id) {
       const editTimeVal = formatTimeOnly(r.timestamp);
-      const editImgSrc = getRecordImageSrc(editingDateRecordImage);
+      const hasEditImg = hasRecordImage(editingDateRecordImage);
+      const editImgHTML = hasEditImg ? renderLazyImageTag(editingDateRecordImage, '縮圖', 'w-12 h-12 object-cover rounded-lg cursor-pointer') : '<img src="" onclick="openImagePreviewModal(this.src)" class="w-12 h-12 object-cover rounded-lg cursor-pointer" />';
       return `<div class="p-2.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-300 dark:border-blue-800 space-y-2">
         <div class="flex items-center justify-between text-xs"><span class="font-bold text-blue-700 dark:text-blue-300">編輯紀錄</span><input type="time" id="edit-rec-time" value="${editTimeVal}" class="text-xs font-mono bg-white dark:bg-neutral-900 px-2 py-0.5 rounded-lg border border-neutral-300 dark:border-neutral-700" /></div>
+        ${activeSubItems.length ? `<div id="date-modal-edit-subitems">${renderDateModalSubItemsHTML('edit')}</div>` : ''}
+        ${categoryFields.length ? `<div id="date-modal-edit-fields">${renderDateModalFieldsHTML('edit')}</div>` : ''}
         <textarea id="edit-rec-note" rows="2" placeholder="輸入備註..." oninput="autoResizeTextarea(this)" class="w-full text-xs bg-white dark:bg-neutral-900 px-2.5 py-1.5 rounded-xl border border-neutral-300 dark:border-neutral-700 resize-none">${escapeHTML(r.note || '')}</textarea>
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5">
-            <label class="text-[11px] px-2 py-1 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 cursor-pointer flex items-center gap-1"><i class="ph ph-image"></i>${editImgSrc ? '更換照片' : '附圖'}<input type="file" accept="image/*" class="hidden" onchange="handleEditRecordImg(event)" /></label>
-            ${editImgSrc ? `<button type="button" onclick="clearEditRecordImg()" class="text-[11px] text-red-500 px-1.5 py-1">移除照片</button>` : ''}
+            <label class="text-[11px] px-2 py-1 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 cursor-pointer flex items-center gap-1"><i class="ph ph-image"></i>${hasEditImg ? '更換照片' : '附圖'}<input type="file" accept="image/*" class="hidden" onchange="handleEditRecordImg(event)" /></label>
+            ${hasEditImg ? `<button type="button" onclick="clearEditRecordImg()" class="text-[11px] text-red-500 px-1.5 py-1">移除照片</button>` : ''}
           </div>
           <div class="flex items-center gap-1.5">
             <button type="button" onclick="openDateActionModal('${safeAid}',${y},${m},${d},null)" class="px-2.5 py-1 rounded-lg bg-neutral-200 dark:bg-neutral-700 text-[11px] font-semibold">取消</button>
             <button type="button" onclick="saveEditedDateRecord('${safeAid}','${safeRid}',${y},${m},${d})" class="px-3 py-1 rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 text-[11px] font-bold">儲存</button>
           </div>
         </div>
-        <div id="edit-rec-img-preview" class="${editImgSrc ? '' : 'hidden'} pt-1"><img src="${editImgSrc}" onclick="openImagePreviewModal(this.src)" class="w-12 h-12 object-cover rounded-lg cursor-pointer" /></div>
+        <div id="edit-rec-img-preview" class="${hasEditImg ? '' : 'hidden'} pt-1">${editImgHTML}</div>
       </div>`;
     }
-    return `<div class="p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 space-y-1.5"><div class="flex items-center justify-between text-xs"><span class="font-mono font-bold">${formatTimeOnly(r.timestamp)}</span><div class="flex items-center gap-2"><button type="button" onclick="openDateActionModal('${safeAid}',${y},${m},${d},'${safeRid}')" class="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">編輯</button><button type="button" onclick="deleteSingleRecord('${safeAid}','${safeRid}',${y},${m},${d})" class="text-[11px] text-red-500">刪除</button></div></div>${r.note ? `<div class="text-xs whitespace-pre-line break-words">${linkifyText(r.note)}</div>` : ''}${imgSrc ? `<img src="${imgSrc}" onclick="openImagePreviewModal(this.src)" class="w-12 h-12 object-cover rounded-lg cursor-pointer" />` : ''}</div>`;
+    const cfBadges = formatCustomFieldBadgesHTML(a, r, 'pt-0.5');
+    return `<div class="p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 space-y-1.5"><div class="flex items-center justify-between text-xs"><span class="font-mono font-bold">${formatTimeOnly(r.timestamp)}</span><div class="flex items-center gap-2"><button type="button" onclick="openDateActionModal('${safeAid}',${y},${m},${d},'${safeRid}')" class="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">編輯</button><button type="button" onclick="deleteSingleRecord('${safeAid}','${safeRid}',${y},${m},${d})" class="text-[11px] text-red-500">刪除</button></div></div>${cfBadges}${r.note ? `<div class="text-xs whitespace-pre-line break-words">${linkifyText(r.note)}</div>` : ''}${hasImg ? renderLazyImageTag(r.image, '縮圖', 'w-12 h-12 object-cover rounded-lg cursor-pointer') : ''}</div>`;
   }).join('');
   const now = new Date(), dtVal = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  const backlogHTML = `<div class="p-3 rounded-xl bg-neutral-100 dark:bg-neutral-800/60 border border-dashed border-neutral-300 dark:border-neutral-700 space-y-2"><div class="text-[11px] font-bold">補登新紀錄</div><input type="time" id="modal-backlog-time" value="${dtVal}" class="text-xs font-mono bg-white dark:bg-neutral-900 px-2 py-1 rounded-lg border border-neutral-300 dark:border-neutral-700" /><textarea id="modal-backlog-note" rows="2" placeholder="輸入備註..." class="w-full text-xs bg-white dark:bg-neutral-900 px-2.5 py-1.5 rounded-xl border border-neutral-300 dark:border-neutral-700 resize-none"></textarea><div class="flex items-center justify-between"><label class="text-xs px-2.5 py-1 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 cursor-pointer flex items-center gap-1"><i class="ph ph-image"></i>附圖<input type="file" accept="image/*" class="hidden" onchange="handleBacklogImg(event)" /></label><button type="button" onclick="submitBacklog('${safeAid}',${y},${m},${d})" class="px-3.5 py-1.5 bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold rounded-xl">補登</button></div><div id="backlog-img-preview" class="hidden pt-1"><img src="" class="w-12 h-12 object-cover rounded-lg" /></div></div>`;
+  const backlogHTML = `<div class="p-3 rounded-xl bg-neutral-100 dark:bg-neutral-800/60 border border-dashed border-neutral-300 dark:border-neutral-700 space-y-2"><div class="text-[11px] font-bold">補登新紀錄</div><input type="time" id="modal-backlog-time" value="${dtVal}" class="text-xs font-mono bg-white dark:bg-neutral-900 px-2 py-1 rounded-lg border border-neutral-300 dark:border-neutral-700" />${activeSubItems.length ? `<div id="date-modal-backlog-subitems">${renderDateModalSubItemsHTML('backlog')}</div>` : ''}${categoryFields.length ? `<div id="date-modal-backlog-fields">${renderDateModalFieldsHTML('backlog')}</div>` : ''}<textarea id="modal-backlog-note" rows="2" placeholder="輸入備註..." class="w-full text-xs bg-white dark:bg-neutral-900 px-2.5 py-1.5 rounded-xl border border-neutral-300 dark:border-neutral-700 resize-none"></textarea><div class="flex items-center justify-between"><label class="text-xs px-2.5 py-1 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 cursor-pointer flex items-center gap-1"><i class="ph ph-image"></i>附圖<input type="file" accept="image/*" class="hidden" onchange="handleBacklogImg(event)" /></label><button type="button" onclick="submitBacklog('${safeAid}',${y},${m},${d})" class="px-3.5 py-1.5 bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold rounded-xl">補登</button></div><div id="backlog-img-preview" class="hidden pt-1"><img src="" class="w-12 h-12 object-cover rounded-lg" /></div></div>`;
   list.innerHTML = recsHTML + backlogHTML;
+  hydrateLazyImages(list);
   document.getElementById('dateActionModal')?.classList.remove('hidden');
   if (editingDateRecordId) {
     const editNoteEl = document.getElementById('edit-rec-note');
@@ -330,14 +437,22 @@ async function handleEditRecordImg(e) {
   try {
     editingDateRecordImage = await compressImageToThumbnail(f);
     const p = document.getElementById('edit-rec-img-preview');
-    if (p) { p.querySelector('img').src = editingDateRecordImage; p.classList.remove('hidden'); }
+    if (p) {
+      const img = p.querySelector('img');
+      if (img) { img.removeAttribute('data-img-ref'); img.src = editingDateRecordImage; }
+      p.classList.remove('hidden');
+    }
     showToast('照片已更新，請點擊儲存');
   } catch (err) { showToast('圖片失敗', 'ph-warning'); }
 }
 function clearEditRecordImg() {
   editingDateRecordImage = '';
   const p = document.getElementById('edit-rec-img-preview');
-  if (p) { p.querySelector('img').src = ''; p.classList.add('hidden'); }
+  if (p) {
+    const img = p.querySelector('img');
+    if (img) { img.removeAttribute('data-img-ref'); img.src = ''; }
+    p.classList.add('hidden');
+  }
 }
 async function saveEditedDateRecord(aid, rid, y, m, d) {
   const a = activities.find(x => x.id === aid); if (!a) return;
@@ -350,6 +465,8 @@ async function saveEditedDateRecord(aid, rid, y, m, d) {
   if (prevImg && prevImg !== nextImg && isImageRef(prevImg)) await idbDeleteImageBlob(prevImg);
   rec.timestamp = new Date(y, m, d, hh || 0, mm || 0, 0).getTime();
   rec.note = nextNote;
+  rec.customFieldValues = { ...dateModalEditDraft.fieldValues };
+  rec.selectedSubItemIds = [...dateModalEditDraft.selectedSubItemIds];
   rec.image = nextImg;
   a.history.sort((x, z) => z.timestamp - x.timestamp);
   await saveData();
@@ -363,8 +480,18 @@ async function submitBacklog(id, y, m, d) {
   const [hh, mm] = (document.getElementById('modal-backlog-time')?.value || '12:00').split(':').map(Number);
   const note = document.getElementById('modal-backlog-note')?.value.trim() || '';
   const storedImg = modalBacklogImage ? await storeImageDataUrlAsBlob(modalBacklogImage) : '';
-  a.history.push({ id: 'h-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), timestamp: new Date(y, m, d, hh || 0, mm || 0, 0).getTime(), note, customFieldValues: {}, selectedSubItemIds: [], image: storedImg });
-  a.history.sort((x, y) => y.timestamp - x.timestamp);
+  if (!a.fieldValues || typeof a.fieldValues !== 'object') a.fieldValues = {};
+  Object.assign(a.fieldValues, dateModalBacklogDraft.fieldValues);
+  const composedNote = composeFullRecordNote(a, dateModalBacklogDraft.categoryFields, dateModalBacklogDraft.fieldValues, dateModalBacklogDraft.selectedSubItemIds, note);
+  a.history.push({
+    id: 'h-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    timestamp: new Date(y, m, d, hh || 0, mm || 0, 0).getTime(),
+    note: composedNote,
+    customFieldValues: { ...dateModalBacklogDraft.fieldValues },
+    selectedSubItemIds: [...dateModalBacklogDraft.selectedSubItemIds],
+    image: storedImg
+  });
+  a.history.sort((x, z) => z.timestamp - x.timestamp);
   await saveData(); modalBacklogImage = ''; refreshAll(); openDateActionModal(id, y, m, d); showToast('補登成功');
 }
 async function deleteSingleRecord(aid, rid, y, m, d) {
@@ -503,11 +630,13 @@ function deleteSelectedCustomColor() {
 
 function resetCustomFieldForm() {
   editNameState.editingFieldId = null;
-  document.getElementById('catFieldFormModeTitle').innerText = '新增自定義欄位';
+  const modeEl = document.getElementById('catFieldFormModeTitle');
+  if (modeEl) modeEl.innerText = '新增自定義欄位';
   document.getElementById('cancelEditCatFieldBtn')?.classList.add('hidden');
-  document.getElementById('saveCatFieldFormBtn').innerHTML = `<i class="ph ph-plus text-xs"></i><span>新增自定義欄位</span>`;
-  document.getElementById('newCatFieldNameInput').value = '';
-  document.getElementById('newCatFieldTypeSelect').value = 'text';
+  const nameInput = document.getElementById('newCatFieldNameInput');
+  if (nameInput) { nameInput.value = ''; nameInput.placeholder = '輸入欄位名稱按 Enter 新增...'; }
+  const typeSelect = document.getElementById('newCatFieldTypeSelect');
+  if (typeSelect) typeSelect.value = 'text';
   renderEditCategoryFieldsList();
 }
 
@@ -515,12 +644,13 @@ function startEditCustomFieldInCategory(fieldId) {
   const field = editNameState.customFields.find(f => f.id === fieldId);
   if (!field) return;
   editNameState.editingFieldId = fieldId;
-  document.getElementById('catFieldFormModeTitle').innerText = '編輯自定義欄位';
+  const modeEl = document.getElementById('catFieldFormModeTitle');
+  if (modeEl) modeEl.innerText = '編輯自定義欄位（按 Enter 儲存）';
   document.getElementById('cancelEditCatFieldBtn')?.classList.remove('hidden');
-  document.getElementById('saveCatFieldFormBtn').innerHTML = `<i class="ph ph-check text-xs"></i><span>儲存欄位修改</span>`;
   const nameInput = document.getElementById('newCatFieldNameInput');
-  if (nameInput) { nameInput.value = field.name; nameInput.focus(); }
-  document.getElementById('newCatFieldTypeSelect').value = field.type || 'text';
+  if (nameInput) { nameInput.value = field.name; nameInput.placeholder = '修改後按 Enter 儲存...'; nameInput.focus(); }
+  const typeSelect = document.getElementById('newCatFieldTypeSelect');
+  if (typeSelect) typeSelect.value = field.type || 'text';
   renderEditCategoryFieldsList();
 }
 

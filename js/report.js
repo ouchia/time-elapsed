@@ -136,12 +136,13 @@ function renderReportSearchResults(query = '') {
         </div>
         ${cfBadges}
         ${rec.note ? `<p class="text-[11px] text-neutral-500 dark:text-neutral-400 whitespace-pre-line break-words pl-3">${linkifyText(rec.note)}</p>` : ''}
-        ${getRecordImageSrc(rec.image) ? `<div class="pl-3 pt-0.5" onclick="event.stopPropagation()"><img src="${getRecordImageSrc(rec.image)}" alt="縮圖" onclick="openImagePreviewModal(this.src)" class="w-10 h-10 object-cover rounded-lg border border-neutral-200 dark:border-neutral-700 cursor-pointer shadow-xs" /></div>` : ''}
+        ${hasRecordImage(rec.image) ? `<div class="pl-3 pt-0.5" onclick="event.stopPropagation()">${renderLazyImageTag(rec.image, 'w-10 h-10 object-cover rounded-lg border border-neutral-200 dark:border-neutral-700 cursor-pointer shadow-xs')}</div>` : ''}
       </div>`;
     }).join('');
     dayCard.innerHTML = `<div class="flex items-center justify-between text-[11px] font-bold text-blue-600 dark:text-blue-400 pb-0.5"><span class="font-mono">${group.dateLabel}</span><span class="font-mono text-[10px] text-neutral-400">${group.records.length} 筆</span></div><div class="space-y-1.5">${recordsHTML}</div>`;
     listEl.appendChild(dayCard);
   });
+  hydrateLazyImages(listEl);
 }
 
 function togglePeriodBarsAccordion() {
@@ -265,10 +266,10 @@ function updateReportCalDateDetailView(dayRecordsMap, year, month) {
     const dotStyle = rec.activityColor ? `style="background-color:${rec.activityColor}"` : '';
     const dotCls = rec.activityColor ? '' : 'bg-blue-600 dark:bg-blue-400';
     const cfBadges = formatCustomFieldBadgesHTML(rec.activityObj, rec.recordObj, 'pl-3');
-    const recImgSrc = getRecordImageSrc(rec.image);
-    row.innerHTML = `<div class="flex items-center justify-between gap-1.5"><div class="flex items-center gap-1.5 min-w-0"><span class="w-1.5 h-1.5 rounded-full ${dotCls} flex-shrink-0" ${dotStyle}></span><span class="font-bold text-neutral-900 dark:text-neutral-100 truncate">${escapeHTML(rec.activityName)}</span>${catBadge}${archivedBadge}</div><span class="font-mono text-neutral-400 text-[11px] flex-shrink-0">${formatTimeOnly(rec.timestamp)}</span></div>${cfBadges}${rec.note ? `<p class="text-[11px] text-neutral-500 dark:text-neutral-400 whitespace-pre-line pl-3">${linkifyText(rec.note)}</p>` : ''}${recImgSrc ? `<div class="pl-3 pt-0.5"><img src="${recImgSrc}" alt="縮圖" onclick="openImagePreviewModal(this.src)" class="w-10 h-10 object-cover rounded-lg border border-neutral-200 dark:border-neutral-700 cursor-pointer shadow-xs" /></div>` : ''}`;
+    row.innerHTML = `<div class="flex items-center justify-between gap-1.5"><div class="flex items-center gap-1.5 min-w-0"><span class="w-1.5 h-1.5 rounded-full ${dotCls} flex-shrink-0" ${dotStyle}></span><span class="font-bold text-neutral-900 dark:text-neutral-100 truncate">${escapeHTML(rec.activityName)}</span>${catBadge}${archivedBadge}</div><span class="font-mono text-neutral-400 text-[11px] flex-shrink-0">${formatTimeOnly(rec.timestamp)}</span></div>${cfBadges}${rec.note ? `<p class="text-[11px] text-neutral-500 dark:text-neutral-400 whitespace-pre-line pl-3">${linkifyText(rec.note)}</p>` : ''}${hasRecordImage(rec.image) ? `<div class="pl-3 pt-0.5">${renderLazyImageTag(rec.image, 'w-10 h-10 object-cover rounded-lg border border-neutral-200 dark:border-neutral-700 cursor-pointer shadow-xs')}</div>` : ''}`;
     listEl.appendChild(row);
   });
+  hydrateLazyImages(listEl);
 }
 
 function renderReportCalendar() {
@@ -610,13 +611,14 @@ function renderReportView() {
         const dotStyle = log.activityColor ? `style="background-color:${log.activityColor}"` : '';
         const dotCls = log.activityColor ? '' : 'bg-neutral-400';
         const cfBadges = formatCustomFieldBadgesHTML(log.activityObj, log.recordObj, 'pt-0.5');
-        const logImgSrc = getRecordImageSrc(log.recordObj?.image);
-        const imgHTML = logImgSrc ? `<div class="pt-1"><img src="${logImgSrc}" alt="縮圖" onclick="openImagePreviewModal(this.src)" class="w-10 h-10 object-cover rounded-lg border cursor-pointer" /></div>` : '';
+        const hasImg = hasRecordImage(log.recordObj?.image);
+        const imgHTML = hasImg ? `<div class="pt-1">${renderLazyImageTag(log.recordObj?.image, '縮圖', 'w-10 h-10 object-cover rounded-lg border cursor-pointer')}</div>` : '';
         row.innerHTML = `<div class="flex items-center justify-between gap-2 text-xs"><div class="flex items-center gap-1.5 min-w-0"><span class="w-1.5 h-1.5 rounded-full ${dotCls} flex-shrink-0" ${dotStyle}></span><span class="font-bold truncate">${escapeHTML(log.activityName)}</span>${log.isArchived ? '<span class="text-[9px] px-1.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-400">已封存</span>' : ''}</div><div class="flex items-center gap-1.5 shrink-0 font-mono text-xs text-neutral-400"><span>${formatTimeOnly(log.timestamp)}</span><button type="button" onclick="promptEditHistoryNote('${log.activityId}', '${log.recordId}')" class="p-1 hover:text-neutral-900 dark:hover:text-white"><i class="ph ph-pencil-simple text-sm"></i></button><button type="button" onclick="requestDeleteSingleRecord('${log.activityId}', '${log.recordId}')" class="p-1 hover:text-neutral-900 dark:hover:text-white"><i class="ph ph-trash text-sm"></i></button></div></div>${cfBadges}${log.note ? `<p class="text-xs text-neutral-600 dark:text-neutral-400 whitespace-pre-line break-words">${linkifyText(log.note)}</p>` : ''}${imgHTML}`;
         block.appendChild(row);
       });
       reportHistoryLogList.appendChild(block);
     });
+    hydrateLazyImages(reportHistoryLogList);
     if (displayLogs.length < allLogs.length) {
       const rem = allLogs.length - displayLogs.length;
       const moreBtn = document.createElement('button');
