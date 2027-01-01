@@ -75,7 +75,6 @@ function nianceRenderActiveTab() {
 }
 function nianceSwitchTab(n) {
   nianceCurrentTab = n;
-  if (n !== 1 && typeof nianceReviewMonthClicked !== 'undefined') nianceReviewMonthClicked = false;
   nianceUpdateHeaderYear();
   document.querySelectorAll('.niance-tab-content').forEach(el => el.classList.add('hidden'));
   document.getElementById(`niance-tab-${n}`)?.classList.remove('hidden');
@@ -85,15 +84,27 @@ function nianceSwitchTab(n) {
   });
   nianceRenderActiveTab();
   if (typeof saveNavState === 'function') saveNavState();
-  if (typeof updateScrollToTopBtn === 'function') updateScrollToTopBtn();
 }
 function nianceToggleReviewInputPanel() { const p = document.getElementById('niance-rev-input-panel'), c = document.getElementById('niance-rev-collapse-caret'); if (!p) return; const h = p.classList.toggle('hidden'); if (c) c.className = `ph ph-caret-${h ? 'right' : 'down'} text-neutral-400 text-xs transition-transform`; }
 function nianceJumpToReviewMonth(m) {
   nianceSelectedReviewMonth = m;
-  if (typeof nianceReviewMonthClicked !== 'undefined') nianceReviewMonthClicked = true;
   nianceRenderReviewMonthNav();
-  document.getElementById(`niance-review-month-${m}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  if (typeof updateScrollToTopBtn === 'function') updateScrollToTopBtn();
+  const main = document.getElementById('mainContainer');
+  const card = document.getElementById(`niance-review-month-${m}`);
+  if (!card) return;
+  if (main) {
+    const stickyBar = document.querySelector('#niance-tab-1 > .sticky');
+    const stickyBottom = stickyBar ? stickyBar.getBoundingClientRect().bottom : main.getBoundingClientRect().top;
+    const offset = card.getBoundingClientRect().top - stickyBottom - 8;
+    main.scrollTo({ top: Math.max(0, main.scrollTop + offset), behavior: 'smooth' });
+  } else {
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+function nianceScrollReviewToTop() {
+  nianceSelectedReviewMonth = null;
+  nianceRenderReviewMonthNav();
+  if (typeof scrollMainToTop === 'function') scrollMainToTop();
 }
 function nianceRenderReviewMonthNav() {
   const nav = document.getElementById('niance-review-month-nav'); if (!nav) return;
@@ -149,7 +160,7 @@ function nianceRenderReview() {
   const c = document.getElementById('niance-review-grid'); if (!c) return;
   const d = nianceGetData(); d.review.forEach((_, i) => nianceSortReviewMonth(i));
   nianceRenderReviewMonthNav();
-  c.innerHTML = d.review.map((items, m) => `<div id="niance-review-month-${m}" class="scroll-mt-12 bg-neutral-50 dark:bg-neutral-900/60 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 p-3"><div class="text-xs font-bold mb-2">${m + 1} 月</div><ul class="space-y-1.5 min-h-[20px]">${items.map((it, ii) => {
+  c.innerHTML = d.review.map((items, m) => `<div id="niance-review-month-${m}" class="scroll-mt-12 bg-neutral-50 dark:bg-neutral-900/60 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 p-3"><div class="flex items-center justify-between mb-2"><div class="text-xs font-bold">${m + 1} 月</div><button type="button" onclick="nianceScrollReviewToTop()" title="返回置頂" aria-label="返回置頂" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-lg text-[10px] font-semibold text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-neutral-200/60 dark:hover:bg-neutral-800 transition"><i class="ph ph-arrow-up text-[11px]"></i><span>置頂</span></button></div><ul class="space-y-1.5 min-h-[20px]">${items.map((it, ii) => {
     const txt = typeof it === 'string' ? it : it.text;
     const rng = (typeof it === 'object' && it.range) ? it.range : '';
     const isEditing = nianceEditingReview && nianceEditingReview.m === m && nianceEditingReview.i === ii;
