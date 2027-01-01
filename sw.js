@@ -1,5 +1,20 @@
-const CACHE_NAME = 'timeelapsed-cache-v1';
-const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'timeelapsed-cache-v2';
+const APP_SHELL = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon.svg',
+  './css/style.css',
+  './js/config-db.js',
+  './js/state-utils.js',
+  './js/home.js',
+  './js/plan.js',
+  './js/dictionary.js',
+  './js/report.js',
+  './js/grid.js',
+  './js/niance.js',
+  './js/app.js'
+];
 const CDN_HOSTS = ['cdn.tailwindcss.com', 'unpkg.com'];
 
 self.addEventListener('install', (event) => {
