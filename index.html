@@ -156,13 +156,15 @@
 
       <!-- VIEW 1: HOME (歷時) -->
       <section id="viewHome" class="space-y-3 view-transition">
-        <div class="relative">
-          <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
-          <input type="search" id="homeSearchInput" placeholder="搜尋或輸入新項目..." class="w-full bg-neutral-100 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs pl-8 pr-8 py-2 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-700 focus:outline-none transition" />
-          <button type="button" id="clearSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"><i class="ph ph-x-circle text-sm"></i></button>
+        <div class="sticky -top-2.5 z-20 -mx-3 px-3 pt-2.5 pb-2 -mt-2.5 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-md space-y-2.5 border-b border-neutral-100/80 dark:border-neutral-900/80">
+          <div class="relative">
+            <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
+            <input type="search" id="homeSearchInput" placeholder="搜尋或輸入新項目..." class="w-full bg-neutral-100 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs pl-8 pr-8 py-2 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-700 focus:outline-none transition" />
+            <button type="button" id="clearSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"><i class="ph ph-x-circle text-sm"></i></button>
+          </div>
+          <div id="homeGoalsRow" class="hidden flex items-center gap-1.5 py-0.5 select-none"></div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs select-none touch-pan-x" id="homeCategoryTabs"></div>
         </div>
-        <div id="homeGoalsRow" class="hidden flex items-center gap-1.5 py-0.5 select-none"></div>
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs select-none touch-pan-x" id="homeCategoryTabs"></div>
         <div class="grid grid-cols-2 gap-2 text-xs">
           <div class="p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200/60 dark:border-neutral-800/80">
             <span class="text-[10px] text-neutral-400 font-medium">追蹤事項</span>
@@ -183,7 +185,7 @@
 
       <!-- VIEW 2: PLAN (計畫) -->
       <section id="viewPlan" class="space-y-3.5 hidden view-transition">
-        <div class="space-y-2">
+        <div class="sticky -top-2.5 z-20 -mx-3 px-3 pt-2.5 pb-2 -mt-2.5 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-md space-y-2 border-b border-neutral-100/80 dark:border-neutral-900/80">
           <div class="relative">
             <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
             <input type="search" id="planSearchInput" placeholder="搜尋特別日子、新希望或計畫目標..." class="w-full bg-neutral-100 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs pl-8 pr-8 py-2 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-700 focus:outline-none transition" />
@@ -270,10 +272,12 @@
 
       <!-- VIEW 3: DICTIONARY (辭典) -->
       <section id="viewDictionary" class="space-y-3 hidden view-transition">
-        <div class="bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl flex items-center justify-between text-xs font-semibold">
-          <button type="button" id="dictSubTabItems" class="flex-1 py-1.5 rounded-lg text-center transition bg-white dark:bg-white text-neutral-950 dark:text-neutral-950 shadow-sm font-bold" onclick="switchDictSubTab('items')">全部項目</button>
-          <button type="button" id="dictSubTabCategories" class="flex-1 py-1.5 rounded-lg text-center transition text-neutral-500 dark:text-neutral-400 font-semibold" onclick="switchDictSubTab('categories')">分類清單</button>
-          <button type="button" id="dictSubTabArchived" class="flex-1 py-1.5 rounded-lg text-center transition text-neutral-500 dark:text-neutral-400 font-semibold" onclick="switchDictSubTab('archived')">已封存項目</button>
+        <div class="sticky -top-2.5 z-20 -mx-3 px-3 pt-2.5 pb-2 -mt-2.5 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-md border-b border-neutral-100/80 dark:border-neutral-900/80">
+          <div class="bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl flex items-center justify-between text-xs font-semibold">
+            <button type="button" id="dictSubTabItems" class="flex-1 py-1.5 rounded-lg text-center transition bg-white dark:bg-white text-neutral-950 dark:text-neutral-950 shadow-sm font-bold" onclick="switchDictSubTab('items')">全部項目</button>
+            <button type="button" id="dictSubTabCategories" class="flex-1 py-1.5 rounded-lg text-center transition text-neutral-500 dark:text-neutral-400 font-semibold" onclick="switchDictSubTab('categories')">分類清單</button>
+            <button type="button" id="dictSubTabArchived" class="flex-1 py-1.5 rounded-lg text-center transition text-neutral-500 dark:text-neutral-400 font-semibold" onclick="switchDictSubTab('archived')">已封存項目</button>
+          </div>
         </div>
         <div id="dictSearchBarContainer" class="relative">
           <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
@@ -307,7 +311,7 @@
 
       <!-- VIEW 4: REPORT (報告) -->
       <section id="viewReport" class="space-y-4 hidden view-transition">
-        <div class="space-y-2">
+        <div class="sticky -top-2.5 z-20 -mx-3 px-3 pt-2.5 pb-2 -mt-2.5 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-md space-y-2 border-b border-neutral-100/80 dark:border-neutral-900/80">
           <div class="relative">
             <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
             <input type="search" id="reportSearchInput" placeholder="搜尋項目、分類或備註，檢視相關日子..." class="w-full bg-neutral-100 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs pl-8 pr-8 py-2 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-700 focus:outline-none transition" />
@@ -389,24 +393,26 @@
 
       <!-- VIEW 5: YEAR GRID (格子) -->
       <section id="viewGrid" class="space-y-3 hidden view-transition">
-        <div class="space-y-2">
-          <div class="relative">
-            <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
-            <input type="search" id="gridSearchInput" placeholder="搜尋項目、選項或筆記，檢視相關日子..." class="w-full bg-neutral-100 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs pl-8 pr-8 py-2 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-700 focus:outline-none transition" />
-            <button type="button" id="clearGridSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"><i class="ph ph-x-circle text-sm"></i></button>
-          </div>
-          <div id="gridSearchResultBox" class="hidden p-3 rounded-2xl border border-blue-200/80 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 space-y-2">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5 min-w-0"><i class="ph ph-calendar-check text-blue-600 dark:text-blue-400 flex-shrink-0"></i><span id="gridSearchResultTitle" class="truncate">相關日子</span></span>
-              <span id="gridSearchResultBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-bold flex-shrink-0">0 天</span>
+        <div class="sticky -top-2.5 z-20 -mx-3 px-3 pt-2.5 pb-2 -mt-2.5 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-md space-y-2.5 border-b border-neutral-100/80 dark:border-neutral-900/80">
+          <div class="space-y-2">
+            <div class="relative">
+              <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
+              <input type="search" id="gridSearchInput" placeholder="搜尋項目、選項或筆記，檢視相關日子..." class="w-full bg-neutral-100 dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs pl-8 pr-8 py-2 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-700 focus:outline-none transition" />
+              <button type="button" id="clearGridSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"><i class="ph ph-x-circle text-sm"></i></button>
             </div>
-            <div id="gridSearchMatchedItems" class="hidden flex items-center gap-1.5 flex-wrap"></div>
-            <div id="gridSearchResultList" class="space-y-1.5 max-h-64 overflow-y-auto no-scrollbar"></div>
+            <div id="gridSearchResultBox" class="hidden p-3 rounded-2xl border border-blue-200/80 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5 min-w-0"><i class="ph ph-calendar-check text-blue-600 dark:text-blue-400 flex-shrink-0"></i><span id="gridSearchResultTitle" class="truncate">相關日子</span></span>
+                <span id="gridSearchResultBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-bold flex-shrink-0">0 天</span>
+              </div>
+              <div id="gridSearchMatchedItems" class="hidden flex items-center gap-1.5 flex-wrap"></div>
+              <div id="gridSearchResultList" class="space-y-1.5 max-h-64 overflow-y-auto no-scrollbar"></div>
+            </div>
           </div>
-        </div>
-        <div class="bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl flex items-center justify-between text-xs font-semibold">
-          <button type="button" id="gridSubTabDaily" class="flex-1 py-1.5 rounded-lg text-center transition bg-white dark:bg-white text-neutral-950 dark:text-neutral-950 shadow-sm font-bold" onclick="switchGridSubTab('daily')">每日記錄</button>
-          <button type="button" id="gridSubTabAnnual" class="flex-1 py-1.5 rounded-lg text-center transition text-neutral-500 dark:text-neutral-400 font-semibold" onclick="switchGridSubTab('annual')">檢視格子</button>
+          <div class="bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl flex items-center justify-between text-xs font-semibold">
+            <button type="button" id="gridSubTabDaily" class="flex-1 py-1.5 rounded-lg text-center transition bg-white dark:bg-white text-neutral-950 dark:text-neutral-950 shadow-sm font-bold" onclick="switchGridSubTab('daily')">每日記錄</button>
+            <button type="button" id="gridSubTabAnnual" class="flex-1 py-1.5 rounded-lg text-center transition text-neutral-500 dark:text-neutral-400 font-semibold" onclick="switchGridSubTab('annual')">檢視格子</button>
+          </div>
         </div>
         <div id="gridDailyPanel" class="space-y-2.5">
           <div class="flex items-center justify-between gap-1.5 p-1.5 rounded-2xl bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200/80 dark:border-neutral-800">
@@ -451,54 +457,58 @@
 
       <!-- VIEW 6: NIANCE (年冊 - 完整五大子分頁) -->
       <section id="viewNiance" class="space-y-3 hidden view-transition">
-        <div class="flex items-center gap-2 px-0.5">
-          <div class="flex items-center bg-neutral-100 dark:bg-neutral-900 rounded-xl px-1 py-0.5 space-x-1 text-xs shrink-0">
-            <button type="button" onclick="nianceChangeYear(-1)" class="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white dark:hover:bg-neutral-800 text-neutral-500">‹</button>
-            <span id="niance-year-label" class="font-bold text-neutral-900 dark:text-neutral-100 px-1.5 tabular-nums font-mono">2027</span>
-            <button type="button" onclick="nianceChangeYear(1)" class="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white dark:hover:bg-neutral-800 text-neutral-500">›</button>
+        <div class="sticky -top-2.5 z-20 -mx-3 px-3 pt-2.5 pb-2 -mt-2.5 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-md space-y-2.5 border-b border-neutral-100/80 dark:border-neutral-900/80">
+          <div class="flex items-center gap-2 px-0.5">
+            <div class="flex items-center bg-neutral-100 dark:bg-neutral-900 rounded-xl px-1 py-0.5 space-x-1 text-xs shrink-0">
+              <button type="button" onclick="nianceChangeYear(-1)" class="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white dark:hover:bg-neutral-800 text-neutral-500">‹</button>
+              <span id="niance-year-label" class="font-bold text-neutral-900 dark:text-neutral-100 px-1.5 tabular-nums font-mono">2027</span>
+              <button type="button" onclick="nianceChangeYear(1)" class="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white dark:hover:bg-neutral-800 text-neutral-500">›</button>
+            </div>
+            <div class="relative flex-1 min-w-0">
+              <i class="ph ph-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400 text-xs"></i>
+              <input type="search" id="nianceSearchInput" oninput="nianceRenderSearchResults(this.value)" placeholder="搜尋年冊內容..." class="w-full h-8 bg-neutral-100 dark:bg-neutral-900 text-xs pl-7 pr-7 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-700 focus:outline-none transition" />
+              <button type="button" id="clearNianceSearchBtn" onclick="nianceClearSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400"><i class="ph ph-x-circle text-xs"></i></button>
+            </div>
           </div>
-          <div class="relative flex-1 min-w-0">
-            <i class="ph ph-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400 text-xs"></i>
-            <input type="search" id="nianceSearchInput" oninput="nianceRenderSearchResults(this.value)" placeholder="搜尋年冊內容..." class="w-full h-8 bg-neutral-100 dark:bg-neutral-900 text-xs pl-7 pr-7 rounded-xl border border-transparent focus:border-neutral-400 dark:focus:border-neutral-700 focus:outline-none transition" />
-            <button type="button" id="clearNianceSearchBtn" onclick="nianceClearSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400"><i class="ph ph-x-circle text-xs"></i></button>
+          <div id="nianceSearchResultBox" class="hidden p-2.5 rounded-2xl border border-blue-200/80 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold flex items-center gap-1.5 min-w-0"><i class="ph ph-magnifying-glass text-blue-600 dark:text-blue-400"></i><span id="nianceSearchResultTitle" class="truncate">搜尋結果</span></span>
+              <span id="nianceSearchResultBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-bold">0 項</span>
+            </div>
+            <div id="nianceSearchResultList" class="space-y-1.5 max-h-60 overflow-y-auto no-scrollbar"></div>
           </div>
-        </div>
-        <div id="nianceSearchResultBox" class="hidden p-2.5 rounded-2xl border border-blue-200/80 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 space-y-1.5">
-          <div class="flex items-center justify-between text-xs">
-            <span class="font-bold flex items-center gap-1.5 min-w-0"><i class="ph ph-magnifying-glass text-blue-600 dark:text-blue-400"></i><span id="nianceSearchResultTitle" class="truncate">搜尋結果</span></span>
-            <span id="nianceSearchResultBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-bold">0 項</span>
+          <div class="bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl flex items-center justify-between text-xs font-semibold">
+            <button type="button" onclick="nianceSwitchTab(1)" data-ntab="1" class="niance-tab-btn flex-1 py-1.5 rounded-lg text-center transition">回顧</button>
+            <button type="button" onclick="nianceSwitchTab(2)" data-ntab="2" class="niance-tab-btn flex-1 py-1.5 rounded-lg text-center transition">收獲</button>
+            <button type="button" onclick="nianceSwitchTab(3)" data-ntab="3" class="niance-tab-btn flex-1 py-1.5 rounded-lg text-center transition">藍圖</button>
+            <button type="button" onclick="nianceSwitchTab(4)" data-ntab="4" class="niance-tab-btn flex-1 py-1.5 rounded-lg text-center transition">出擊</button>
+            <button type="button" onclick="nianceSwitchTab(5)" data-ntab="5" class="niance-tab-btn flex-1 py-1.5 rounded-lg text-center transition">日曆</button>
           </div>
-          <div id="nianceSearchResultList" class="space-y-1.5 max-h-60 overflow-y-auto no-scrollbar"></div>
-        </div>
-        <div class="bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl flex items-center justify-between text-xs font-semibold">
-          <button type="button" onclick="nianceSwitchTab(1)" data-ntab="1" class="niance-tab-btn flex-1 py-1.5 rounded-lg text-center transition">回顧</button>
-          <button type="button" onclick="nianceSwitchTab(2)" data-ntab="2" class="niance-tab-btn flex-1 py-1.5 rounded-lg text-center transition">收獲</button>
-          <button type="button" onclick="nianceSwitchTab(3)" data-ntab="3" class="niance-tab-btn flex-1 py-1.5 rounded-lg text-center transition">藍圖</button>
-          <button type="button" onclick="nianceSwitchTab(4)" data-ntab="4" class="niance-tab-btn flex-1 py-1.5 rounded-lg text-center transition">出擊</button>
-          <button type="button" onclick="nianceSwitchTab(5)" data-ntab="5" class="niance-tab-btn flex-1 py-1.5 rounded-lg text-center transition">日曆</button>
         </div>
         <div id="niance-tab-1" class="niance-tab-content space-y-3">
-          <div class="bg-neutral-50 dark:bg-neutral-900/60 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 p-2.5 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <button type="button" onclick="nianceToggleReviewInputPanel()" class="flex items-center gap-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-300 py-0.5"><i id="niance-rev-collapse-caret" class="ph ph-caret-down text-neutral-400 text-xs transition-transform"></i><span>新增回顧</span></button>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="nianceOpenImportReviewModal()" title="貼上文字自動分類" class="h-7 w-7 flex items-center justify-center border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300"><i class="ph ph-clipboard-text text-sm"></i></button>
-                <button type="button" onclick="nianceCopyReviewText()" title="一鍵複製純文字" class="h-7 w-7 flex items-center justify-center border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300"><i class="ph ph-copy text-sm"></i></button>
+          <div class="sticky top-[102px] z-10 -mx-3 px-3 pt-1 pb-2 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-md space-y-2 border-b border-neutral-100/80 dark:border-neutral-900/80">
+            <div class="bg-neutral-50 dark:bg-neutral-900/60 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 p-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="nianceToggleReviewInputPanel()" class="flex items-center gap-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-300 py-0.5"><i id="niance-rev-collapse-caret" class="ph ph-caret-down text-neutral-400 text-xs transition-transform"></i><span>新增回顧</span></button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="nianceOpenImportReviewModal()" title="貼上文字自動分類" class="h-7 w-7 flex items-center justify-center border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300"><i class="ph ph-clipboard-text text-sm"></i></button>
+                  <button type="button" onclick="nianceCopyReviewText()" title="一鍵複製純文字" class="h-7 w-7 flex items-center justify-center border border-neutral-200 dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300"><i class="ph ph-copy text-sm"></i></button>
+                </div>
+              </div>
+              <div id="niance-rev-input-panel" class="space-y-2 pt-0.5">
+                <div class="flex items-center gap-1.5">
+                  <input type="date" id="niance-rev-start" class="h-8 flex-1 min-w-0 text-[11px] font-mono border border-neutral-200 dark:border-neutral-700 rounded-lg px-2 bg-white dark:bg-neutral-800">
+                  <span class="text-xs text-neutral-400">~</span>
+                  <input type="date" id="niance-rev-end" class="h-8 flex-1 min-w-0 text-[11px] font-mono border border-neutral-200 dark:border-neutral-700 rounded-lg px-2 bg-white dark:bg-neutral-800">
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input type="text" id="niance-rev-text" onkeydown="if(event.key==='Enter') nianceAddUnifiedReview()" placeholder="輸入事件" class="h-8 flex-1 min-w-0 text-xs border border-neutral-200 dark:border-neutral-700 rounded-lg px-2.5 bg-white dark:bg-neutral-800 focus:outline-none">
+                  <button type="button" onclick="nianceAddUnifiedReview()" class="h-8 px-3 bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold rounded-lg shrink-0">新增</button>
+                </div>
               </div>
             </div>
-            <div id="niance-rev-input-panel" class="space-y-2 pt-0.5">
-              <div class="flex items-center gap-1.5">
-                <input type="date" id="niance-rev-start" class="h-8 flex-1 min-w-0 text-[11px] font-mono border border-neutral-200 dark:border-neutral-700 rounded-lg px-2 bg-white dark:bg-neutral-800">
-                <span class="text-xs text-neutral-400">~</span>
-                <input type="date" id="niance-rev-end" class="h-8 flex-1 min-w-0 text-[11px] font-mono border border-neutral-200 dark:border-neutral-700 rounded-lg px-2 bg-white dark:bg-neutral-800">
-              </div>
-              <div class="flex items-center gap-1.5">
-                <input type="text" id="niance-rev-text" onkeydown="if(event.key==='Enter') nianceAddUnifiedReview()" placeholder="輸入事件" class="h-8 flex-1 min-w-0 text-xs border border-neutral-200 dark:border-neutral-700 rounded-lg px-2.5 bg-white dark:bg-neutral-800 focus:outline-none">
-                <button type="button" onclick="nianceAddUnifiedReview()" class="h-8 px-3 bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold rounded-lg shrink-0">新增</button>
-              </div>
-            </div>
+            <div id="niance-review-month-nav" class="flex items-center gap-1 overflow-x-auto no-scrollbar touch-pan-x"></div>
           </div>
-          <div id="niance-review-month-nav" class="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 touch-pan-x"></div>
           <div class="grid grid-cols-1 gap-2.5" id="niance-review-grid"></div>
         </div>
         <div id="niance-tab-2" class="niance-tab-content hidden space-y-3">
@@ -845,7 +855,7 @@
     let goalModalState = { id: null, ddayId: null, color: '', activityTargets: [] };
     let ygModalState = { id: null, options: [], openColorOptionId: null };
     let ygDayModalState = { itemId: null, dateStr: null };
-    let nianceTargetYear = 2027, nianceCurrentTab = 1, nianceCurrentBrush = 'misogi', nianceSelectedNewTagColor = '#D50000', nianceEditingTagId = null, nianceEditingTagColor = '#D50000', nianceTagEditMode = false;
+    let nianceTargetYear = 2027, nianceCurrentTab = 1, nianceSelectedReviewMonth = null, nianceCurrentBrush = 'misogi', nianceSelectedNewTagColor = '#D50000', nianceEditingTagId = null, nianceEditingTagColor = '#D50000', nianceTagEditMode = false;
 
     function getLocalDateYMD(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
     function parseLocalYMD(s) { if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 0, 0, 0, 0); }
@@ -4461,12 +4471,30 @@
     }
     function nianceSwitchTab(n) { nianceCurrentTab = n; nianceUpdateHeaderYear(); document.querySelectorAll('.niance-tab-content').forEach(el => el.classList.add('hidden')); document.getElementById(`niance-tab-${n}`)?.classList.remove('hidden'); document.querySelectorAll('.niance-tab-btn').forEach(b => { const on = Number(b.dataset.ntab) === n; b.className = `niance-tab-btn flex-1 py-1.5 rounded-lg text-center transition ${on ? 'bg-white dark:bg-white text-neutral-950 shadow-sm font-bold' : 'text-neutral-500 font-semibold'}`; }); }
     function nianceToggleReviewInputPanel() { const p = document.getElementById('niance-rev-input-panel'), c = document.getElementById('niance-rev-collapse-caret'); if (!p) return; const h = p.classList.toggle('hidden'); if (c) c.className = `ph ph-caret-${h ? 'right' : 'down'} text-neutral-400 text-xs transition-transform`; }
-    function nianceJumpToReviewMonth(m) { document.getElementById(`niance-review-month-${m}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    function nianceJumpToReviewMonth(m) {
+      nianceSelectedReviewMonth = m;
+      nianceRenderReviewMonthNav();
+      document.getElementById(`niance-review-month-${m}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function nianceRenderReviewMonthNav() {
+      const nav = document.getElementById('niance-review-month-nav'); if (!nav) return;
+      const d = nianceGetData();
+      nav.innerHTML = d.review.map((items, m) => {
+        const isSelected = nianceSelectedReviewMonth === m;
+        const hasItems = items && items.length > 0;
+        const cls = isSelected
+          ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 border-neutral-900 dark:border-white font-bold shadow-xs'
+          : (hasItems
+              ? 'bg-neutral-100 dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200 border-neutral-200/80 dark:border-neutral-800 font-semibold'
+              : 'bg-neutral-100 dark:bg-neutral-900 text-neutral-400 border-transparent hover:text-neutral-700');
+        return `<button type="button" onclick="nianceJumpToReviewMonth(${m})" class="px-2.5 py-1 rounded-lg text-[11px] font-mono shrink-0 border transition ${cls}">${m + 1}月</button>`;
+      }).join('');
+    }
     function nianceRenderReview() {
-      const nav = document.getElementById('niance-review-month-nav'), c = document.getElementById('niance-review-grid'); if (!c) return;
+      const c = document.getElementById('niance-review-grid'); if (!c) return;
       const d = nianceGetData(); d.review.forEach((_, i) => nianceSortReviewMonth(i));
-      if (nav) nav.innerHTML = d.review.map((items, m) => `<button type="button" onclick="nianceJumpToReviewMonth(${m})" class="px-2 py-1 rounded-lg text-[11px] font-mono shrink-0 border ${(items && items.length) ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 border-neutral-900 dark:border-white font-bold' : 'bg-neutral-100 dark:bg-neutral-900 text-neutral-400 border-transparent hover:text-neutral-700'}">${m + 1}月</button>`).join('');
-      c.innerHTML = d.review.map((items, m) => `<div id="niance-review-month-${m}" class="scroll-mt-2 bg-neutral-50 dark:bg-neutral-900/60 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 p-3"><div class="text-xs font-bold mb-2">${m + 1} 月</div><ul class="space-y-1.5 min-h-[20px]">${items.map((it, ii) => { const txt = typeof it === 'string' ? it : it.text; const rng = (typeof it === 'object' && it.range) ? it.range : ''; return `<li class="flex items-start justify-between gap-2 text-xs text-neutral-700 dark:text-neutral-300"><span class="flex items-start gap-1.5 leading-relaxed min-w-0"><span class="text-neutral-400">•</span><span class="break-words">${rng ? `<span class="inline-block px-1 py-0.5 mr-1 text-[10px] font-medium bg-neutral-200/70 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 rounded">${escapeHTML(rng)}</span>` : ''}${escapeHTML(txt)}</span></span><span class="flex items-center gap-0.5 shrink-0"><button type="button" onclick="nianceOpenLinkCloseoutModal(${m},${ii})" title="關聯至收獲" class="text-neutral-400 hover:text-neutral-900 dark:hover:text-white px-1 text-[11px]">↗</button><button type="button" onclick="nianceRemoveReviewItem(${m},${ii})" class="text-neutral-400 hover:text-red-500 px-1">×</button></span></li>`; }).join('')}</ul></div>`).join('');
+      nianceRenderReviewMonthNav();
+      c.innerHTML = d.review.map((items, m) => `<div id="niance-review-month-${m}" class="scroll-mt-12 bg-neutral-50 dark:bg-neutral-900/60 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 p-3"><div class="text-xs font-bold mb-2">${m + 1} 月</div><ul class="space-y-1.5 min-h-[20px]">${items.map((it, ii) => { const txt = typeof it === 'string' ? it : it.text; const rng = (typeof it === 'object' && it.range) ? it.range : ''; return `<li class="flex items-start justify-between gap-2 text-xs text-neutral-700 dark:text-neutral-300"><span class="flex items-start gap-1.5 leading-relaxed min-w-0"><span class="text-neutral-400">•</span><span class="break-words">${rng ? `<span class="inline-block px-1 py-0.5 mr-1 text-[10px] font-medium bg-neutral-200/70 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 rounded">${escapeHTML(rng)}</span>` : ''}${escapeHTML(txt)}</span></span><span class="flex items-center gap-0.5 shrink-0"><button type="button" onclick="nianceOpenLinkCloseoutModal(${m},${ii})" title="關聯至收獲" class="text-neutral-400 hover:text-neutral-900 dark:hover:text-white px-1 text-[11px]">↗</button><button type="button" onclick="nianceRemoveReviewItem(${m},${ii})" class="text-neutral-400 hover:text-red-500 px-1">×</button></span></li>`; }).join('')}</ul></div>`).join('');
     }
     function nianceAddUnifiedReview() {
       const sv = document.getElementById('niance-rev-start')?.value || '', ev = document.getElementById('niance-rev-end')?.value || '';
