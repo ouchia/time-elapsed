@@ -77,7 +77,7 @@ function updateScrollToTopBtn() {
   const btn = document.getElementById('scrollToTopBtn');
   if (!main || !btn) return;
   const scrollPos = Math.max(main.scrollTop || 0, window.scrollY || 0);
-  const show = scrollPos > 120;
+  const show = scrollPos > 40;
   btn.classList.toggle('opacity-0', !show);
   btn.classList.toggle('pointer-events-none', !show);
   btn.classList.toggle('translate-y-2', !show);
