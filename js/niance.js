@@ -217,6 +217,10 @@ function nianceCloseImportReviewModal() { document.getElementById('nianceImportR
 function nianceParseAndImportReview() {
   const raw = document.getElementById('niance-import-review-text')?.value || '';
   const data = nianceGetData(); let curM = 0, added = 0;
+  const knownCatPrefixRe = /^(?:工作|生活|學習|健康|家庭|旅行|旅遊|財務|理財|社交|人際|興趣|娛樂|感情|自我成長|成長|專案|運動|閱讀|其他|備註|日常|大事|里程碑)$/;
+  function isValidMD(m, d) {
+    return m >= 1 && m <= 12 && d >= 1 && d <= 31;
+  }
   function resolveDate(m1, d1, m2, d2) {
     const yr = nianceTargetYear - 1;
     return nianceResolveDateRangeMonth(new Date(yr, m1 - 1, d1), new Date(yr, m2 - 1, d2));
@@ -225,14 +229,41 @@ function nianceParseAndImportReview() {
     const t = line.trim(); if (!t) return;
     const mh = t.match(/^(?:[#*\s]*)(?:\d{4}\s*年\s*)?(\d{1,2})\s*月\s*[:：]?$/);
     if (mh) { const m = Number(mh[1]); if (m >= 1 && m <= 12) curM = m - 1; return; }
-    let cl = t.replace(/^[-*•·–—]\s*/, '').replace(/^[^：:]{1,6}[：:]\s*/, '').trim(); if (!cl) return;
+    let cl = t.replace(/^[-*•·–—]\s*/, '').trim(); if (!cl) return;
+    const catMatch = cl.match(/^([^：:\d/]{1,6})[：:]\s*(.+)$/);
+    if (catMatch) {
+      const prefix = catMatch[1].trim(), rest = catMatch[2].trim();
+      const hasMultiSeg = /[；;。]/.test(rest) || /、(?![^（(]*[）)])/.test(rest);
+      if (hasMultiSeg || knownCatPrefixRe.test(prefix)) cl = rest;
+    }
+    if (!cl) return;
     cl.split(/[；;。]+/).map(s => s.trim()).filter(Boolean).forEach(seg => {
       seg.split(/、(?![^（(]*[）)])/).map(s => s.trim()).filter(Boolean).forEach(item => {
         let range = '', tm = curM, text = item;
-        const pd = item.match(/[（(]\s*(\d{1,2})\/(\d{1,2})(?:\s*[-~～–—]\s*(\d{1,2})\/(\d{1,2}))?([^）)]*)[）)]/);
+        // 1. 優先偵測括號內日期：支援（1/5）、（1/5-9）、（1/5-1/9）、[1/5-9]
+        const pd = item.match(/[（(\[]\s*(\d{1,2})\/(\d{1,2})(?!\d)(?:\s*[-~～–—]\s*(?:(\d{1,2})\/)?(\d{1,2})(?!\d))?([^）)\]]*)[）)\]]/);
         if (pd) {
-          const r = resolveDate(Number(pd[1]), Number(pd[2]), Number(pd[3] || pd[1]), Number(pd[4] || pd[2]));
-          tm = r.monthIdx; range = r.range; if (!pd[5].trim()) text = item.replace(pd[0], '').trim();
+          const m1 = Number(pd[1]), d1 = Number(pd[2]);
+          const m2 = pd[3] ? Number(pd[3]) : m1;
+          const d2 = pd[4] ? Number(pd[4]) : d1;
+          if (isValidMD(m1, d1) && isValidMD(m2, d2)) {
+            const r = resolveDate(m1, d1, m2, d2);
+            tm = r.monthIdx; range = r.range;
+            if (!pd[5].trim()) text = item.replace(pd[0], '').trim();
+          }
+        } else {
+          // 2. 偵測行首無括號日期（相容一鍵複製格式）：支援 "1/5 事件"、"1/5-9 事件"、"1/5-1/9：事件"
+          const ld = item.match(/^(\d{1,2})\/(\d{1,2})(?:\s*[-~～–—]\s*(?:(\d{1,2})\/)?(\d{1,2}))?(?:\s*[:：\-–—]\s*|\s+)(.+)$/);
+          if (ld) {
+            const m1 = Number(ld[1]), d1 = Number(ld[2]);
+            const m2 = ld[3] ? Number(ld[3]) : m1;
+            const d2 = ld[4] ? Number(ld[4]) : d1;
+            if (isValidMD(m1, d1) && isValidMD(m2, d2)) {
+              const r = resolveDate(m1, d1, m2, d2);
+              tm = r.monthIdx; range = r.range;
+              text = ld[5].trim();
+            }
+          }
         }
         if (text) { data.review[tm].push({ text, range }); added++; }
       });

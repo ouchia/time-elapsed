@@ -1,4 +1,4 @@
-const CACHE_NAME = 'timeelapsed-cache-v8';
+const CACHE_NAME = 'timeelapsed-cache-v9';
 const APP_SHELL = [
   './',
   './index.html',
